@@ -179,12 +179,6 @@
           "mensajeWhatsApp": "Hola, quisiera consultar por accesorios para mascotas",
           "fotos": [
             {
-              "foto": "assets/img/accesorios-1.jpg",
-              "alt": "Accesorios y productos para mascotas",
-              "ancho": 900,
-              "alto": 415
-            },
-            {
               "foto": "assets/img/accesorios-2.jpg",
               "alt": "Accesorios para mascotas",
               "ancho": 900,
@@ -214,56 +208,6 @@
           "destacado": false
         },
         {
-          "titulo": "Paisaje Salta",
-          "descripcion": "plaza 9 de julio con infernales.",
-          "mascotas": [],
-          "categorias": [
-            "categoria-6"
-          ],
-          "destacado": false,
-          "precio": "50000",
-          "mensajeWhatsApp": "Holaaaaa probandooo pnalelll",
-          "fotos": [
-            {
-              "foto": "assets/img/s-6e05c7.jpg",
-              "alt": "",
-              "ancho": 860,
-              "alto": 571
-            }
-          ]
-        },
-        {
-          "titulo": "estatua",
-          "descripcion": "estatua monuimentop guemes ",
-          "mascotas": [],
-          "categorias": [
-            "categoria-6"
-          ],
-          "destacado": false,
-          "precio": "3000",
-          "mensajeWhatsApp": "pruebaaaa xd",
-          "fotos": [
-            {
-              "foto": "assets/img/ad478230c5724cd47817dd6b2dfc1787-a0bba5.jpg",
-              "alt": "",
-              "ancho": 860,
-              "alto": 571
-            },
-            {
-              "foto": "assets/img/favicon.svg",
-              "alt": "",
-              "ancho": 64,
-              "alto": 64
-            },
-            {
-              "foto": "assets/img/ad478230c5724cd47817dd6b2dfc1787-a0bba5.jpg",
-              "alt": "",
-              "ancho": 860,
-              "alto": 571
-            }
-          ]
-        },
-        {
           "titulo": "Alimento Pedigree Cachorro Sano Crecimiento",
           "descripcion": "Bolsa de alimento de 24Kg \nPara cachorros de 3Kd\n",
           "mascotas": [],
@@ -283,25 +227,6 @@
           ]
         },
         {
-          "titulo": "preubaaa",
-          "descripcion": "Imagenes. huellas",
-          "mascotas": [],
-          "categorias": [
-            "categoria-7"
-          ],
-          "destacado": false,
-          "precio": "",
-          "mensajeWhatsApp": "sdasdas",
-          "fotos": [
-            {
-              "foto": "assets/img/favicon-01fd28.jpg",
-              "alt": "",
-              "ancho": 64,
-              "alto": 48
-            }
-          ]
-        },
-        {
           "titulo": "Cama Acolchada gris",
           "descripcion": "Cama para mascotas, comoda. 20x60Cm.",
           "mascotas": [],
@@ -317,25 +242,6 @@
               "alt": "",
               "ancho": 687,
               "alto": 515
-            }
-          ]
-        },
-        {
-          "titulo": "Producto nuevo",
-          "descripcion": "",
-          "mascotas": [],
-          "categorias": [
-            "categoria-8"
-          ],
-          "destacado": false,
-          "precio": "2000",
-          "mensajeWhatsApp": "Logo La Boutique\n\nPrueba en la carga de productos.",
-          "fotos": [
-            {
-              "foto": "assets/img/logo-c35a65.jpg",
-              "alt": "",
-              "ancho": 300,
-              "alto": 225
             }
           ]
         }
