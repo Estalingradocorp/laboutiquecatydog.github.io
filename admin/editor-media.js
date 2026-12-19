@@ -422,9 +422,25 @@
     }
     REC.ox = 0; REC.oy = 0; REC.zoom = 1;
     aplicarRatioVista();
+    /* El logo se muestra dentro de un círculo: sólo tiene sentido el
+       encuadre 1:1 (o llevar el logo entero). Las otras proporciones se
+       ocultan para no ofrecer un recorte que después se ve deformado. */
+    var esLogo = config.tipo === "logo";
     caja.querySelectorAll(".recorte-ratio").forEach(function (b) {
-      b.classList.toggle("is-activo", b.getAttribute("data-ratio") === REC.ratio);
+      var proporcion = b.getAttribute("data-ratio");
+      b.hidden = esLogo && proporcion !== "1:1";
+      b.classList.toggle("is-activo", proporcion === REC.ratio);
     });
+    var botonCompleto = document.getElementById("media-recorte-completo");
+    if (botonCompleto) { botonCompleto.hidden = !esLogo; }
+    var ayuda = document.getElementById("media-recorte-ayuda");
+    if (ayuda) {
+      ayuda.textContent = esLogo
+        ? "El logo se guarda cuadrado, como se ve en el círculo del encabezado."
+        : "Arrastrá para encuadrar";
+    }
+    var confirmar = document.getElementById("media-recorte-confirmar");
+    if (confirmar) { confirmar.textContent = esLogo ? "Guardar el logo" : "Recortar y subir"; }
     pintarRecorte();
   }
 
@@ -435,15 +451,35 @@
     REC = null;
   }
 
+  /* El viewport del recorte tiene que ser EXACTOAMENTE de la proporción
+     elegida. Antes el alto lo limitaba el CSS (max-height) sin ajustar el
+     ancho: el lienzo salía rectangular aunque se pidiera 1:1 y por eso el
+     logo quedaba guardado en 600×470 en vez de un cuadrado. Ahora el
+     tamaño se calcula acá (ancho y alto salen de la proporción y del
+     espacio disponible) y lo que se ve en pantalla es lo que se guarda. */
   function aplicarRatioVista() {
     var viewport = document.getElementById("media-recorte-viewport");
+    if (!viewport || !REC) { return; }
+    var anchoMax = 520;
+    var caja = viewport.parentNode;
+    if (caja && caja.clientWidth) { anchoMax = Math.min(anchoMax, caja.clientWidth); }
+    var altoMax = Math.max(200, Math.round((window.innerHeight || 800) * 0.46));
+    var proporcion;
     if (REC.ratio === "libre") {
-      var w = REC.img.naturalWidth || 1;
-      var h = REC.img.naturalHeight || 1;
-      viewport.style.aspectRatio = (w / h).toFixed(3);
+      proporcion = (REC.img.naturalWidth || 1) / (REC.img.naturalHeight || 1);
     } else {
-      viewport.style.aspectRatio = REC.ratio.replace(":", " / ");
+      var partes = REC.ratio.split(":");
+      proporcion = (parseFloat(partes[0]) || 1) / (parseFloat(partes[1]) || 1);
     }
+    var ancho = anchoMax;
+    var alto = Math.round(ancho / proporcion);
+    if (alto > altoMax) {
+      alto = altoMax;
+      ancho = Math.round(alto * proporcion);
+    }
+    viewport.style.width = ancho + "px";
+    viewport.style.height = alto + "px";
+    viewport.style.aspectRatio = "auto";
   }
 
   /* Escala base que cubre el viewport (cover) y recorte en fuente.
@@ -523,6 +559,25 @@
     var listo = REC.alListo;
     cerrarRecorte();
     if (listo) { listo(recortada, variante); }
+  }
+
+  /* Logo entero, sin recortar: la imagen completa se apoya sobre un lienzo
+     cuadrado y transparente. Es lo contrario del recorte «cover»: no se
+     pierde nada del dibujo y el PNG queda listo para el círculo del
+     encabezado y del pie. */
+  function logoCompleto() {
+    var lado = 600;
+    var w = REC.img.naturalWidth || 1;
+    var h = REC.img.naturalHeight || 1;
+    var escala = Math.min(lado / w, lado / h);
+    var dw = Math.max(1, Math.round(w * escala));
+    var dh = Math.max(1, Math.round(h * escala));
+    var canvas = document.createElement("canvas");
+    canvas.width = lado;
+    canvas.height = lado;
+    var ctx = canvas.getContext("2d");
+    ctx.drawImage(REC.img, Math.round((lado - dw) / 2), Math.round((lado - dh) / 2), dw, dh);
+    return canvas;
   }
 
   /* Procesa el archivo elegido y deja todo listo para subir */
@@ -865,6 +920,25 @@
       pintarRecorte();
     });
     document.getElementById("media-recorte-confirmar").addEventListener("click", confirmarRecorte);
+    /* «Usar el logo completo»: guarda la imagen entera sobre un lienzo
+       cuadrado, sin cortar nada. Sólo aparece cuando el campo es el logo. */
+    var botonCompleto = document.getElementById("media-recorte-completo");
+    if (botonCompleto) {
+      botonCompleto.addEventListener("click", function () {
+        if (!REC) { return; }
+        var listo = REC.alListo;
+        var canvas = logoCompleto();
+        cerrarRecorte();
+        if (listo) { listo(canvas, null); }
+      });
+    }
+    /* Si se agranda o achica la ventana, el recorte se recalcula para que
+       el lienzo siga siendo de la proporción elegida. */
+    window.addEventListener("resize", function () {
+      if (!REC) { return; }
+      aplicarRatioVista();
+      pintarRecorte();
+    });
     document.getElementById("media-recorte-cancelar").addEventListener("click", function () {
       cerrarRecorte();
       alerta("Se canceló la subida de la imagen.");

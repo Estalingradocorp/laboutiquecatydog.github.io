@@ -289,11 +289,28 @@
     var overlay = document.getElementById("nav-overlay");
     if (!toggle || !nav) return;
 
+    /* El panel lateral sólo existe en el corte móvil (≤860 px). Por encima de
+       eso el mismo <nav> es la barra normal del escritorio: marcarlo inerte
+       ahí dejaría el menú roto. */
+    function esMovil() {
+      return !!(window.matchMedia && window.matchMedia("(max-width: 860px)").matches);
+    }
+
+    /* Cerrado, el panel queda fuera de la pantalla Y fuera del flujo del
+       teclado: `inert` saca sus enlaces del tab order y de los lectores de
+       pantalla. Sin esto el foco podía entrar a un menú que no se ve. */
+    function marcarInerte(si) {
+      if (!esMovil()) { nav.removeAttribute("inert"); return; }
+      if (si) { nav.setAttribute("inert", ""); }
+      else { nav.removeAttribute("inert"); }
+    }
+
     function close() {
       nav.classList.remove("is-open");
       toggle.setAttribute("aria-expanded", "false");
       toggle.setAttribute("aria-label", "Abrir menú de navegación");
       document.body.style.overflow = "";
+      marcarInerte(true);
       if (overlay) {
         overlay.classList.remove("is-visible");
         window.setTimeout(function () { overlay.hidden = true; }, 300);
@@ -305,6 +322,7 @@
       toggle.setAttribute("aria-expanded", "true");
       toggle.setAttribute("aria-label", "Cerrar menú de navegación");
       document.body.style.overflow = "hidden";
+      marcarInerte(false);
       if (overlay) {
         overlay.hidden = false;
         window.requestAnimationFrame(function () { overlay.classList.add("is-visible"); });
@@ -328,7 +346,12 @@
 
     oyenteGlobal("menu-resize", window, "resize", function () {
       if (window.innerWidth > 860) close();
+      else marcarInerte(!nav.classList.contains("is-open"));
     });
+
+    /* Estado inicial: si la página arrancó en el corte móvil con el menú
+       cerrado (lo normal), ya queda fuera del flujo del teclado. */
+    marcarInerte(!nav.classList.contains("is-open"));
   }
 
   /* --------------------- Header con sombra al scrollear ---------------- */
@@ -371,6 +394,32 @@
   /* ----------------------- Filtros de productos ------------------------- */
   /* Botonera de filtros (mascota + categoría de producto) y buscador del
      catálogo. Cada tarjeta lleva [data-pets] y [data-cats] con los ids
+     que le corresponden, y el texto para buscar en [data-buscar-*].
+     Los filtros se combinan con Y entre grupos (una mascota y una
+     categoría) y con O dentro de cada grupo. El buscador busca por
+     título, descripción, categoría, mascota, presentación y precio, con
+     normalización (sin acentos) y palabras combinadas con Y. */
+
+  /* Normalización para buscar: sin mayúsculas, sin acentos y con la «ñ»
+     intacta (la «ñ» NO se convierte en «n»: si lo hiciera, "n" encontraría
+     "ñ" y las búsquedas darían resultados equivocados). */
+  function idProductoTemporario(titulo) {
+    return String(titulo == null ? "" : titulo).toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  }
+
+  function normalizarBusqueda(v) {
+    return String(v == null ? "" : v).toLowerCase()
+      .replace(/ñ/g, "\u0001")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/\u0001/g, "ñ")
+      .replace(/[^a-z0-9ñ]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  /* Botonera de filtros (mascota + categoría de producto) y buscador del
+     catálogo. Cada tarjeta lleva [data-pets] y [data-cats] con los ids
      que le corresponden. Los filtros se combinan con Y entre grupos (una
      mascota y una categoría) y con O dentro de cada grupo. El buscador
      busca por título, descripción y nombre de categoría. */
@@ -386,6 +435,17 @@
     var seleccion = {};
     grupos.forEach(function (grupo) {
       seleccion[grupo.getAttribute("data-filter-group")] = "all";
+    });
+
+    /* Índice de búsqueda de cada producto, calculado una sola vez:
+       título (peso alto), categoría/mascota (medio) y el resto (bajo). */
+    cards.forEach(function (card, i) {
+      card.__bqOrden = i;
+      card.__bqIndice = {
+        titulo: normalizarBusqueda(card.getAttribute("data-buscar-titulo") || card.getAttribute("data-buscar") || ""),
+        categoria: normalizarBusqueda(card.getAttribute("data-buscar-categoria") || ""),
+        extra: normalizarBusqueda(card.getAttribute("data-buscar-extra") || "")
+      };
     });
 
     /* Botón «Filtros»: pliega/despliega los grupos sin perder la
@@ -409,6 +469,24 @@
     }
 
     var texto = "";
+    var tokens = [];
+
+    /* Puntaje de relevancia: primero el nombre del producto, después la
+       categoría o la mascota y por último la descripción. */
+    function puntuar(card) {
+      if (!tokens.length) { return 0; }
+      var indice = card.__bqIndice || {};
+      var puntos = 0;
+      for (var i = 0; i < tokens.length; i++) {
+        var t = tokens[i];
+        if (!t) { continue; }
+        if (indice.titulo.indexOf(t) !== -1) { puntos += 10; }
+        else if (indice.categoria.indexOf(t) !== -1) { puntos += 5; }
+        else if (indice.extra.indexOf(t) !== -1) { puntos += 2; }
+        else { return -1; }  /* una palabra que no aparece: no coincide */
+      }
+      return puntos;
+    }
 
     function coincide(card) {
       var pets = (card.getAttribute("data-pets") || "").split(/\s+/).filter(Boolean);
@@ -416,14 +494,10 @@
       var m = seleccion.mascota;
       var c = seleccion.categoria;
       if (m && m !== "all" && pets.indexOf(m) === -1) { return false; }
-      /* Con texto en el buscador, la categoría NO restringe: se busca
-         por el contenido del producto (título, descripción, precio,
-         etiquetas, textos de fotos…), no por el filtro activo. */
-      if (c && c !== "all" && !texto && cats.indexOf(c) === -1) { return false; }
-      if (texto) {
-        var t = (card.getAttribute("data-buscar") || "").toLowerCase();
-        if (t.indexOf(texto) === -1) { return false; }
-      }
+      /* Búsqueda, mascota y categoría se combinan: lo que se busca tiene
+         que estar Y además ser de la mascota/categoría elegidas. */
+      if (c && c !== "all" && cats.indexOf(c) === -1) { return false; }
+      if (tokens.length && puntuar(card) < 0) { return false; }
       return true;
     }
 
@@ -436,6 +510,24 @@
 
     function aplicar() {
       var visibles = 0;
+      /* Con texto, las coincidencias más relevantes se muestran primero.
+         Sin texto se restaura siempre el orden original del catálogo. */
+      var orden = cards.slice();
+      if (tokens.length) {
+        orden.sort(function (a, b) {
+          var pa = puntuar(a);
+          var pb = puntuar(b);
+          if (pa !== pb) { return pb - pa; }
+          return a.__bqOrden - b.__bqOrden;
+        });
+      } else {
+        orden.sort(function (a, b) { return a.__bqOrden - b.__bqOrden; });
+      }
+      var grid = orden[0].parentNode;
+      if (grid) {
+        orden.forEach(function (card) { grid.appendChild(card); });
+      }
+
       cards.forEach(function (card) {
         var show = coincide(card);
         card.hidden = !show;
@@ -494,6 +586,8 @@
           /* Espera mínima: filtra casi en tiempo real al tipear */
           timer = window.setTimeout(function () {
             texto = input.value.trim().toLowerCase();
+            /* Palabras separadas: todas tienen que aparecer (Y). */
+            tokens = normalizarBusqueda(input.value).split(" ").filter(Boolean);
             if (limpiar) { limpiar.hidden = !input.value; }
             aplicar();
           }, 80);
@@ -505,6 +599,7 @@
         limpiar.addEventListener("click", function () {
           if (input) { input.value = ""; input.focus(); }
           texto = "";
+          tokens = [];
           limpiar.hidden = true;
           aplicar();
         });
@@ -519,6 +614,11 @@
      solos a medida que crece el catálogo. Pagina sobre los productos que el
      filtro deja visibles. Sin JS (o con ≤6 productos) no cambia nada. */
   var POR_PAGINA = 6;
+  /* Página en la que quedó el catálogo. Vive fuera de
+     setupProductPagination() a propósito: cada vez que se repinta la vista
+     previa (al editar algo, al quitar un producto…) el montaje se hace de
+     nuevo y sin esta variable la paginación volvía a la página 1. */
+  var paginaRecordada = 1;
 
   function repaginarTodo() {
     /* Al filtrar/buscar solo se repinta: sin tocar el scroll ni el
@@ -535,7 +635,8 @@
       var grid = seccion.querySelector(".product-grid");
       if (!grid) return;
 
-      var pagina = 1;
+      /* Arranca donde había quedado, no en la 1. */
+      var pagina = paginaRecordada;
 
       function visibles() {
         return Array.prototype.filter.call(grid.querySelectorAll(".product-card"), function (c) {
@@ -560,6 +661,13 @@
       function pintar() {
         var lista = visibles();
         var total = totalPaginas();
+
+        /* Si quedaron menos productos, la página guardada puede pasarse del
+           total: se ajusta y se guarda el valor corregido. */
+        if (pagina > total) {
+          pagina = total;
+          paginaRecordada = pagina;
+        }
 
         Array.prototype.forEach.call(lista, function (card, i) {
           var paginaDeCard = Math.floor(i / POR_PAGINA) + 1;
@@ -621,6 +729,8 @@
       function ir(n, silencioso) {
         var total = totalPaginas();
         pagina = Math.min(Math.max(1, n), total);
+        /* Se anota para el próximo repintado. */
+        paginaRecordada = pagina;
         if (silencioso) {
           /* Sin tocar scroll ni foco, pero sin "ancla de scroll":
              si no, el navegador desplaza la página al filtrar. */
@@ -703,9 +813,13 @@
   }
 
   /* --------------------- Secuencia de entrada (hero) -------------------- */
-  /* El tÃtulo se escribe progresivamente y luego se revelan subtÃtulo y
-     botones en cascada (controlados por CSS con .is-entered y --i).
-     El texto real SIEMPRE estÃ¡ en el DOM: el efecto solo lo redibuja.
+  /* El hero entra en cascada (CSS con .is-entered y --i) y el título se ve
+     COMPLETO desde el primer momento.
+
+     Antes había un efecto de máquina de escribir: se quitó (2026-12-10) porque
+     retrasaba la lectura del mensaje principal y, al reescribir el H1, hacía
+     crecer su alto línea a línea — subtítulo, botones y carrusel se movían
+     mientras se escribía. Ahora el texto no cambia: no hay salto de layout.
      Se respeta prefers-reduced-motion y, sin JS, todo se ve directamente. */
   function setupIntro() {
     var hero = document.querySelector(".hero.intro");
@@ -714,110 +828,11 @@
     var reduce = false;
     try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
 
-    /* Mostrar el bloque (subtítulo, botones, imagen) siempre. */
     function enter() { hero.classList.add("is-entered"); }
 
-    var title = hero.querySelector(".hero-title[data-type]");
-    if (!title || reduce) { enter(); return; }
-
-    /* El contenido acompaña a la escritura: aparece en paralelo con una
-       entrada suave y escalonada, en vez de esperar al final del título.
-       La página se siente lista en menos de un segundo. */
-    window.setTimeout(enter, 90);
-
-    /* El título puede tener marcado (**acento**). Se reconstruye como
-       secuencia de nodos de texto repetibles respetando los <span>. */
-    var caret = document.createElement("span");
-    caret.className = "type-caret";
-    caret.setAttribute("aria-hidden", "true");
-
-    var steps = [];
-    Array.prototype.forEach.call(title.childNodes, function (node) {
-      var text = node.nodeType === 3 ? node.nodeValue : null;
-      if (text != null) {
-        steps.push({ parent: title, anchor: node, text: text });
-      } else if (node.nodeType === 1) {
-        steps.push({ parent: node, el: node, text: node.textContent || "" });
-      }
-    });
-
-    /* Vaciar el texto conservando los contenedores, listo para reescribir. */
-    steps.forEach(function (step) {
-      if (step.anchor) { step.anchor.nodeValue = ""; }
-      else if (step.el) { step.el.textContent = ""; }
-    });
-    var si = 0, ci = 0;
-    var halted = false;
-    /* Ritmo ágil: ~19 ms por carácter (antes 28), con arranque rápido. */
-    var SPEED = 19;
-
-    function placeCaret() {
-      var step = steps[si];
-      if (step && step.el) { step.el.appendChild(caret); }
-      else { title.appendChild(caret); }
-    }
-
-    function tick() {
-      /* halted: el watchdog ya resolvió la secuencia; no seguir escribiendo. */
-      if (halted) return;
-      if (si >= steps.length) {
-        title.classList.add("is-typed");
-        /* El caret se desvanece suave (CSS transition), no desaparece
-           de golpe — se retira del DOM cuando la transición termina. */
-        window.setTimeout(function () {
-          if (caret.parentNode) { caret.parentNode.removeChild(caret); }
-        }, 550);
-        enter();
-        return;
-      }
-      var step = steps[si];
-      var full = step.text;
-      var done = false;
-      ci += 1;
-      var slice = full.slice(0, ci);
-      if (step.anchor) { step.anchor.nodeValue = slice; }
-      else if (step.el) { step.el.textContent = slice; }
-
-      if (ci >= full.length) { si += 1; ci = 0; done = true; }
-      placeCaret();
-
-      /* Ritmo humano: no cada letra al mismo tiempo. Pausas más largas
-         en puntuación, micro-pausas en espacios, algo más rápido en
-         letras consecutivas — como alguien que escribe de verdad. */
-      var ultimoChar = full.charAt(ci - 1);
-      var delay = SPEED;
-      if (done) {
-        delay = SPEED * 6;
-      } else if (ultimoChar === "." || ultimoChar === "!" || ultimoChar === "?" || ultimoChar === "…") {
-        delay = SPEED * 9;
-      } else if (ultimoChar === "," || ultimoChar === ";" || ultimoChar === ":") {
-        delay = SPEED * 5;
-      } else if (ultimoChar === " ") {
-        delay = SPEED * 2.5;
-      }
-      window.setTimeout(tick, delay);
-    }
-
-    /* Arranque rápido: la escritura empieza apenas se acomoda la página. */
-    placeCaret();
-    window.setTimeout(tick, 120);
-
-    /* Red de seguridad de la secuencia completa: si la escritura no terminÃ³
-       (pestaÃ±a en segundo plano, temporizadores limitados, cualquier fallo),
-       a los 6 s se muestra el tÃtulo completo, se retira el cursor y se
-       revela el resto del hero. Nunca deja botones invisibles esperando. */
-    window.setTimeout(function () {
-      if (!title.classList.contains("is-typed")) {
-        halted = true;
-        title.classList.add("is-typed");
-        Array.prototype.forEach.call(steps, function (step) {
-          if (step.anchor) { step.anchor.nodeValue = step.text; }
-          else if (step.el) { step.el.textContent = step.text; }
-        });
-        if (caret.parentNode) { caret.parentNode.removeChild(caret); }
-      }
-      enter();
-    }, 6000);
+    /* Con movimiento reducido no hay nada que esperar: se muestra ya. */
+    if (reduce) { enter(); return; }
+    window.setTimeout(enter, 60);
   }
 
   /* ------------------- Acceso al panel (ícono de usuario) ---------------- */
@@ -869,6 +884,8 @@
       whatsapp: neg.whatsapp,
       whatsappDisplay: neg.whatsappDisplay,
       whatsappDefaultMessage: neg.whatsappMensaje,
+      pedidoIntro: (sitio.pedidos && sitio.pedidos.mensajeIntro) || "",
+      pedidoCierre: (sitio.pedidos && sitio.pedidos.mensajeCierre) || "",
       phone: neg.phone,
       email: neg.email,
       address: neg.address,
@@ -966,7 +983,7 @@
           name: nombre,
           description: descripcion,
           url: origen + "/",
-          logo: origen + "/" + String(m.logo || "assets/img/logo.png"),
+          logo: origen + "/" + String(m.logo || "assets/img/logo-b00865.png"),
           image: origen + "/assets/img/og-image.jpg",
           priceRange: "$",
           telephone: "+" + String(neg.whatsapp).replace(/[^0-9]/g, ""),
@@ -1007,6 +1024,528 @@
     });
   }
 
+  /* ------------------------------- Carrito ------------------------------- */
+  /* js/carrito.js guarda el pedido y arma el mensaje; acá se pinta la
+     interfaz: botón del header, panel lateral, cantidades, avisos y envío.
+     Los eventos se delegan en el documento para que el botón del header
+     siga funcionando aunque el sitio se vuelva a dibujar. */
+  var carritoAbierto = false;
+  var elementoPrevio = null;
+  var timerCerrar = null;
+
+  function crearEl(tag, clase, texto) {
+    var el = document.createElement(tag);
+    if (clase) { el.className = clase; }
+    if (texto != null) { el.textContent = texto; }
+    return el;
+  }
+
+  /* Catálogo actual (id, título, presentación, foto y precio) para poder
+     reconciliar lo que está en el carrito con lo que existe hoy. */
+  function catalogoDesdePagina(pagina) {
+    var salida = [];
+    var secciones = (pagina && pagina.secciones) || [];
+    secciones.forEach(function (s) {
+      if (!s || s.tipo !== "productos" || !Array.isArray(s.productos)) { return; }
+      s.productos.forEach(function (p) {
+        if (!p) { return; }
+        var id = String(p.id || "").trim() || idProductoTemporario(p.titulo);
+        if (!id) { return; }
+        salida.push({
+          id: id,
+          titulo: p.titulo,
+          presentacion: p.presentacion,
+          foto: (p.fotos && p.fotos[0]) ? p.fotos[0].foto : "",
+          precio: p.precio
+        });
+      });
+    });
+    return salida;
+  }
+
+  function formatoPrecio(valor) {
+    if (window.BQPrecio) { return window.BQPrecio.formatear(valor); }
+    return String(valor == null ? "" : valor);
+  }
+
+  function textoAviso() {
+    return window.BQPrecio ? window.BQPrecio.ETIQUETA_CONSULTAR : "Precio a consultar";
+  }
+
+  function mostrarToast(mensaje, accion) {
+    var toast = document.querySelector("[data-carrito-toast]");
+    if (!toast) { return; }
+    toast.innerHTML = "";
+    toast.appendChild(crearEl("span", "carrito-toast-texto", mensaje));
+    if (accion) {
+      var b = crearEl("button", "carrito-toast-accion", accion.texto);
+      b.type = "button";
+      b.addEventListener("click", function () { accion.alClic(); });
+      toast.appendChild(b);
+    }
+    toast.hidden = false;
+    toast.classList.add("is-visible");
+    if (toast.__bqTimer) { window.clearTimeout(toast.__bqTimer); }
+    toast.__bqTimer = window.setTimeout(function () {
+      toast.classList.remove("is-visible");
+      toast.hidden = true;
+    }, 4200);
+  }
+
+  function filaCarrito(it) {
+    var fila = crearEl("li", "carrito-item");
+    if (!it.disponible) { fila.classList.add("no-disponible"); }
+
+    var foto = crearEl("img", "carrito-item-foto");
+    /* La foto acompaña al título del producto, que ya está al lado: con un
+       alt vacío se evita que el lector de pantalla lo repita dos veces. */
+    foto.alt = "";
+    foto.loading = "lazy";
+    foto.setAttribute("aria-hidden", "true");
+    if (it.foto) { foto.src = it.foto; } else { fila.classList.add("sin-foto"); }
+    fila.appendChild(foto);
+
+    var info = crearEl("div", "carrito-item-info");
+    info.appendChild(crearEl("p", "carrito-item-titulo", it.titulo));
+    if (it.presentacion) {
+      info.appendChild(crearEl("p", "carrito-item-presentacion", it.presentacion));
+    }
+
+    var precio = crearEl("p", "carrito-item-precio");
+    if (it.precioActual !== null && it.precioActual !== undefined) {
+      precio.textContent = it.precioActualTexto + " c/u";
+    } else {
+      precio.textContent = it.precioActualTexto || textoAviso();
+      precio.classList.add("sin-precio");
+    }
+    info.appendChild(precio);
+
+    if (!it.disponible) {
+      var aviso = crearEl("p", "carrito-item-nota", "No disponible: ya no está en el catálogo. No se incluye en el pedido.");
+      info.appendChild(aviso);
+    }
+
+    if (it.precioCambiado) {
+      var cambio = crearEl("div", "carrito-item-cambio");
+      cambio.appendChild(crearEl("p", "carrito-item-nota",
+        "El precio cambió: " + (it.precioVistoTexto || textoAviso()) + " → " + (it.precioActualTexto || textoAviso()) + "."));
+      var btnConf = crearEl("button", "carrito-mini-boton", "Confirmar el precio nuevo");
+      btnConf.type = "button";
+      btnConf.setAttribute("data-carrito-accion", "confirmar");
+      btnConf.setAttribute("data-carrito-item-id", it.id);
+      btnConf.addEventListener("click", function () {
+        window.BQCarrito.confirmarPrecios();
+      });
+      cambio.appendChild(btnConf);
+      info.appendChild(cambio);
+    }
+
+    var controles = crearEl("div", "carrito-item-controles");
+    if (it.disponible) {
+      var menos = crearEl("button", "carrito-cantidad-boton", "−");
+      menos.type = "button";
+      menos.setAttribute("data-carrito-accion", "menos");
+      menos.setAttribute("data-carrito-item-id", it.id);
+      menos.setAttribute("aria-label", "Quitar una unidad de " + it.titulo);
+      menos.addEventListener("click", function () {
+        window.BQCarrito.cambiarCantidad(it.id, it.cantidad - 1);
+      });
+
+      var input = document.createElement("input");
+      input.type = "number";
+      input.className = "carrito-cantidad-input";
+      input.setAttribute("data-carrito-accion", "input");
+      input.setAttribute("data-carrito-item-id", it.id);
+      input.min = "1";
+      input.max = "99";
+      input.value = String(it.cantidad);
+      input.setAttribute("aria-label", "Cantidad de " + it.titulo);
+      input.addEventListener("change", function () {
+        window.BQCarrito.cambiarCantidad(it.id, input.value);
+        /* El cambio puede repintar la fila y reemplazar el input. Se
+           devuelve el foco al control equivalente para no interrumpir la
+           navegación por teclado. */
+        var candidatos = document.querySelectorAll("[data-carrito-accion='input'][data-carrito-item-id]");
+        for (var i = 0; i < candidatos.length; i++) {
+          if (candidatos[i].getAttribute("data-carrito-item-id") === it.id) {
+            try { candidatos[i].focus(); } catch (e1) {}
+            break;
+          }
+        }
+      });
+
+      var mas = crearEl("button", "carrito-cantidad-boton", "+");
+      mas.type = "button";
+      mas.setAttribute("data-carrito-accion", "mas");
+      mas.setAttribute("data-carrito-item-id", it.id);
+      mas.setAttribute("aria-label", "Agregar una unidad de " + it.titulo);
+      mas.addEventListener("click", function () {
+        window.BQCarrito.cambiarCantidad(it.id, it.cantidad + 1);
+      });
+
+      controles.appendChild(menos);
+      controles.appendChild(input);
+      controles.appendChild(mas);
+    }
+
+    var quitar = crearEl("button", "carrito-item-quitar", "Quitar");
+    quitar.type = "button";
+    quitar.setAttribute("data-carrito-accion", "quitar");
+    quitar.setAttribute("data-carrito-item-id", it.id);
+    quitar.setAttribute("aria-label", "Quitar " + it.titulo + " del pedido");
+    quitar.addEventListener("click", function () {
+      window.BQCarrito.quitar(it.id);
+    });
+    controles.appendChild(quitar);
+    info.appendChild(controles);
+
+    fila.appendChild(info);
+
+    var subtotal = crearEl("p", "carrito-item-subtotal");
+    if (it.precioActual !== null && it.precioActual !== undefined) {
+      var sub = it.precioActual * it.cantidad;
+      subtotal.textContent = "$" + (window.BQPrecio ? window.BQPrecio.numeroATexto(sub) : String(sub));
+    } else {
+      subtotal.textContent = "—";
+    }
+    fila.appendChild(subtotal);
+
+    return fila;
+  }
+
+  function pintarCarrito() {
+    if (!window.BQCarrito) { return; }
+    var items = window.BQCarrito.vista();
+    var lista = document.querySelector("[data-carrito-lista]");
+    var contador = document.querySelector("[data-carrito-contador]");
+    var resumen = document.querySelector("[data-carrito-resumen]");
+    var totalEl = document.querySelector("[data-carrito-total]");
+    var aviso = document.querySelector("[data-carrito-aviso]");
+    var enviar = document.querySelector("[data-carrito-enviar]");
+    var copiar = document.querySelector("[data-carrito-copiar]");
+    var vaciar = document.querySelector("[data-carrito-vaciar]");
+
+    var validos = items.filter(function (it) { return it.disponible; });
+    var unidades = window.BQCarrito.unidades();
+    var conPrecio = validos.filter(function (it) { return it.precioActual !== null && it.precioActual !== undefined; });
+    var sinPrecio = validos.length - conPrecio.length;
+    var total = 0;
+    conPrecio.forEach(function (it) { total += it.precioActual * it.cantidad; });
+    var hayCambios = window.BQCarrito.hayCambiosDePrecio();
+
+    if (contador) {
+      contador.textContent = String(unidades);
+      contador.hidden = unidades === 0;
+    }
+
+    if (resumen) {
+      if (!items.length) {
+        resumen.textContent = "Todavía no agregaste productos";
+      } else {
+        resumen.textContent = items.length + (items.length === 1 ? " producto" : " productos") +
+          " · " + unidades + (unidades === 1 ? " unidad" : " unidades");
+      }
+    }
+
+    if (totalEl) {
+      totalEl.classList.remove("es-parcial");
+      if (!validos.length) {
+        totalEl.textContent = "$0";
+      } else if (!conPrecio.length) {
+        /* Si ningún producto tiene un importe interpretable, no se muestra
+           un total de $0: el pedido es de importe a confirmar. */
+        totalEl.textContent = "A confirmar";
+        totalEl.classList.add("es-parcial");
+      } else {
+        /* El total suma los productos que SÍ tienen precio. Los que no lo
+           tienen no se inventan: se aclaran aparte (el aviso de arriba y
+           el mensaje de WhatsApp), pero no tapan la suma. */
+        totalEl.textContent = "$" + (window.BQPrecio ? window.BQPrecio.numeroATexto(total) : String(total));
+        if (sinPrecio > 0) { totalEl.classList.add("es-parcial"); }
+      }
+    }
+
+    /* Nota debajo del total: qué falta confirmar (el aviso principal
+       «X producto está sin precio…» se mantiene). */
+    var notaTotal = document.querySelector("[data-carrito-total-nota]");
+    if (notaTotal) {
+      if (sinPrecio > 0) {
+        notaTotal.textContent = sinPrecio === 1
+          ? "+ 1 producto sin precio: se confirma por WhatsApp"
+          : "+ " + sinPrecio + " productos sin precio: se confirman por WhatsApp";
+        notaTotal.hidden = false;
+      } else {
+        notaTotal.textContent = "";
+        notaTotal.hidden = true;
+      }
+    }
+
+    var focoCarrito = null;
+    if (lista && document.activeElement && lista.contains(document.activeElement)) {
+      focoCarrito = {
+        accion: document.activeElement.getAttribute("data-carrito-accion") || "",
+        id: document.activeElement.getAttribute("data-carrito-item-id") || ""
+      };
+    }
+
+    if (lista) {
+      lista.innerHTML = "";
+      if (!items.length) {
+        var vacio = crearEl("div", "carrito-vacio");
+        vacio.appendChild(crearEl("p", "carrito-vacio-titulo", "Tu pedido está vacío"));
+        vacio.appendChild(crearEl("p", "carrito-vacio-texto", "Agregá productos del catálogo y armá tu pedido aquí."));
+        var ver = crearEl("a", "btn btn-outline btn-sm", "Ver productos");
+        ver.href = "#productos";
+        ver.addEventListener("click", function () { cerrarCarrito(); });
+        vacio.appendChild(ver);
+        lista.appendChild(vacio);
+      } else {
+        var ul = crearEl("ul", "carrito-items");
+        items.forEach(function (it) { ul.appendChild(filaCarrito(it)); });
+        lista.appendChild(ul);
+      }
+      /* El repintado reemplaza los nodos: se restaura el foco en el control
+         equivalente para no obligar a la persona a volver a recorrer la
+         lista con Tab después de cambiar una cantidad. */
+      if (focoCarrito && focoCarrito.accion && focoCarrito.id) {
+        var candidatos = lista.querySelectorAll("[data-carrito-accion][data-carrito-item-id]");
+        for (var i = 0; i < candidatos.length; i++) {
+          if (candidatos[i].getAttribute("data-carrito-accion") === focoCarrito.accion &&
+              candidatos[i].getAttribute("data-carrito-item-id") === focoCarrito.id) {
+            try { candidatos[i].focus(); } catch (e1) {}
+            break;
+          }
+        }
+      }
+    }
+
+    if (aviso) {
+      var textos = [];
+      if (hayCambios) {
+        textos.push("Hay cambios de precio sin confirmar: revisá el pedido antes de enviarlo.");
+      }
+      if (sinPrecio > 0) {
+        textos.push(sinPrecio === 1
+          ? "1 producto está sin precio: el total se confirma por WhatsApp."
+          : sinPrecio + " productos están sin precio: el total se confirma por WhatsApp.");
+      }
+      var mensaje = window.BQCarrito.mensajeActual();
+      if (mensaje.length > 1800) {
+        textos.push("Tu pedido es largo: si WhatsApp lo recorta, usá «Copiar el pedido» y pegalo en el chat.");
+      }
+      if (textos.length) {
+        aviso.textContent = textos.join(" ");
+        aviso.hidden = false;
+      } else {
+        aviso.textContent = "";
+        aviso.hidden = true;
+      }
+    }
+
+    if (enviar) {
+      enviar.disabled = !validos.length || hayCambios;
+      enviar.title = hayCambios
+        ? "Primero confirmá los cambios de precio."
+        : (!validos.length ? "Agregá al menos un producto disponible." : "Enviar el pedido por WhatsApp");
+    }
+    if (copiar) { copiar.disabled = !validos.length; }
+    if (vaciar) { vaciar.disabled = !items.length; }
+  }
+
+  function abrirCarrito() {
+    var panel = document.getElementById("carrito-panel");
+    if (!panel) { return; }
+    if (!carritoAbierto) {
+      if (timerCerrar) { window.clearTimeout(timerCerrar); timerCerrar = null; }
+      elementoPrevio = document.activeElement;
+      var fondo = document.querySelector(".carrito-fondo");
+      if (fondo) { fondo.hidden = false; }
+      panel.hidden = false;
+      document.body.classList.add("carrito-abierto");
+      carritoAbierto = true;
+      /* La animación de entrada necesita un reflow: primero se muestra y
+         al siguiente frame se marca como abierta. Si el navegador pausa la
+         animación (pestaña en segundo plano, ahorro de energía), el
+         temporizador la abre igual: el pedido tiene que poder verse siempre. */
+      var marcarAbierto = function () {
+        panel.classList.add("is-abierto");
+        if (fondo) { fondo.classList.add("is-visible"); }
+      };
+      window.requestAnimationFrame(marcarAbierto);
+      window.setTimeout(marcarAbierto, 120);
+      var cerrar = panel.querySelector("[data-carrito-cerrar]");
+      if (cerrar) { cerrar.focus(); }
+    }
+    pintarCarrito();
+  }
+
+  function cerrarCarrito() {
+    var panel = document.getElementById("carrito-panel");
+    if (!panel || !carritoAbierto) { return; }
+    carritoAbierto = false;
+    panel.classList.remove("is-abierto");
+    var fondo = document.querySelector(".carrito-fondo");
+    if (fondo) { fondo.classList.remove("is-visible"); }
+    document.body.classList.remove("carrito-abierto");
+    var reduce = false;
+    try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+    var cerrarYa = function () {
+      panel.hidden = true;
+      if (fondo) { fondo.hidden = true; }
+    };
+    if (timerCerrar) { window.clearTimeout(timerCerrar); timerCerrar = null; }
+    if (reduce) { cerrarYa(); } else { timerCerrar = window.setTimeout(cerrarYa, 260); }
+    /* El foco vuelve al botón que abrió el panel. */
+    if (elementoPrevio && typeof elementoPrevio.focus === "function") {
+      try { elementoPrevio.focus(); } catch (e2) {}
+    }
+    elementoPrevio = null;
+  }
+
+  /* Mantiene el foco dentro del panel mientras está abierto. */
+  function atraparFoco(evento) {
+    if (!carritoAbierto || evento.key !== "Tab") { return; }
+    var panel = document.getElementById("carrito-panel");
+    if (!panel) { return; }
+    var focuses = Array.prototype.slice.call(
+      panel.querySelectorAll("a[href], button:not([disabled]), input:not([disabled]), textarea, select")
+    ).filter(function (el) { return el.offsetParent !== null || el === document.activeElement; });
+    if (!focuses.length) { return; }
+    var primero = focuses[0];
+    var ultimo = focuses[focuses.length - 1];
+    if (evento.shiftKey && document.activeElement === primero) {
+      evento.preventDefault();
+      ultimo.focus();
+    } else if (!evento.shiftKey && document.activeElement === ultimo) {
+      evento.preventDefault();
+      primero.focus();
+    }
+  }
+
+  function enviarPedido() {
+    if (!window.BQCarrito) { return; }
+    var validos = window.BQCarrito.vista().filter(function (it) { return it.disponible; });
+    if (!validos.length) { return; }
+    if (!isConfigured(config.whatsapp)) {
+      mostrarToast("No hay un número de WhatsApp configurado.");
+      return;
+    }
+    if (window.BQCarrito.hayCambiosDePrecio()) {
+      pintarCarrito();
+      mostrarToast("Primero confirmá los cambios de precio del pedido.");
+      return;
+    }
+    var mensaje = window.BQCarrito.mensajeActual();
+    if (!mensaje) { return; }
+    /* Abrir WhatsApp NO vacía el carrito: el visitante decide cuándo. */
+    window.open(buildWhatsAppUrl(mensaje), "_blank", "noopener");
+    mostrarToast("Abrimos WhatsApp con tu pedido. Si se corta, copiá el pedido.");
+  }
+
+  function copiarPedido() {
+    if (!window.BQCarrito) { return; }
+    var mensaje = window.BQCarrito.mensajeActual();
+    if (!mensaje) { return; }
+    var listo = function () { mostrarToast("Pedido copiado. Pegalo en el chat de WhatsApp."); };
+    var fallo = function () { mostrarToast("No se pudo copiar: seleccioná el texto del pedido y copialo."); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(mensaje).then(listo).catch(fallo);
+      return;
+    }
+    /* Respaldo para navegadores sin API de portapapeles. */
+    try {
+      var area = document.createElement("textarea");
+      area.value = mensaje;
+      area.setAttribute("readonly", "readonly");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(area);
+      if (ok) { listo(); } else { fallo(); }
+    } catch (e) { fallo(); }
+  }
+
+  function setupCarrito() {
+    if (!window.BQCarrito) { return; }
+    if (!document.__bqCarritoListo) {
+      document.__bqCarritoListo = true;
+
+      document.addEventListener("click", function (evento) {
+        var boton = evento.target.closest ? evento.target.closest("[data-agregar-carrito]") : null;
+        if (boton) {
+          /* La vista previa del panel es un iframe del mismo origen: no
+             debe modificar el carrito real del sitio publicado. */
+          try { if (window.top !== window.self) { return; } } catch (e0) { return; }
+          var id = boton.getAttribute("data-producto-id") || "";
+          var huella = boton.getAttribute("data-producto-huella") || "";
+          if (!id && !huella) { return; }
+          window.BQCarrito.agregar({
+            id: id || huella,
+            titulo: boton.getAttribute("data-producto-titulo") || "",
+            presentacion: boton.getAttribute("data-producto-presentacion") || "",
+            precio: boton.getAttribute("data-producto-precio") || "",
+            foto: boton.getAttribute("data-producto-foto") || ""
+          });
+          var persistio = window.BQCarrito.persistenciaDisponible();
+          boton.classList.add("is-agregado");
+          var textoBoton = boton.querySelector("span");
+          var original = textoBoton ? textoBoton.textContent : "";
+          if (textoBoton) { textoBoton.textContent = "Agregado ✓"; }
+          window.setTimeout(function () {
+            boton.classList.remove("is-agregado");
+            if (textoBoton) { textoBoton.textContent = original; }
+          }, 1400);
+          mostrarToast(persistio
+            ? (boton.getAttribute("data-producto-titulo") || "Producto") + " se agregó a tu pedido."
+            : "El producto se agregó, pero el navegador no permite guardar el pedido. No cierres esta pestaña.", {
+            texto: "Ver pedido",
+            alClic: function () { abrirCarrito(); }
+          });
+          return;
+        }
+
+        if (evento.target.closest && evento.target.closest("[data-carrito-abrir]")) {
+          abrirCarrito();
+          return;
+        }
+        if (evento.target.closest && evento.target.closest("[data-carrito-cerrar]")) {
+          cerrarCarrito();
+          return;
+        }
+        if (evento.target.closest && evento.target.closest("[data-carrito-enviar]")) {
+          enviarPedido();
+          return;
+        }
+        if (evento.target.closest && evento.target.closest("[data-carrito-copiar]")) {
+          copiarPedido();
+          return;
+        }
+        if (evento.target.closest && evento.target.closest("[data-carrito-vaciar]")) {
+          window.BQCarrito.vaciar();
+          mostrarToast("Vaciamos tu pedido.");
+          return;
+        }
+        if (evento.target.closest && evento.target.closest("[data-carrito-confirmar-precios]")) {
+          window.BQCarrito.confirmarPrecios();
+          return;
+        }
+      });
+
+      document.addEventListener("keydown", function (evento) {
+        if (evento.key === "Escape" && carritoAbierto) {
+          cerrarCarrito();
+          return;
+        }
+        atraparFoco(evento);
+      });
+    }
+
+    window.BQCarrito.suscribir(function () { pintarCarrito(); });
+    pintarCarrito();
+  }
+
   /* ------------------------------- Init --------------------------------- */
   function startup() {
     try {
@@ -1025,6 +1564,7 @@
       setupReveal();
       setupIntro();
       setupScrollProgress();
+      setupCarrito();
     } catch (error) {
       /* Nunca dejar contenido oculto por un error de JS */
       document.documentElement.classList.remove("js");
@@ -1061,16 +1601,42 @@
 
   /* 1) cargar datos  2) renderizar  3) iniciar interacciones  4) huellas */
   function boot() {
-    Promise.all([loadJSON("data/sitio.json"), loadJSON("data/pagina.json")])
+    /* Las historias de clientes son un archivo opcional: si todavía no
+       existe (o no se puede leer), la portada sigue funcionando igual y
+       la franja de clientes simplemente no se dibuja. */
+    var cargaClientes = loadJSON("data/clientes.json").catch(function () {
+      return { pagina: {}, historias: [] };
+    });
+    Promise.all([loadJSON("data/sitio.json"), loadJSON("data/pagina.json"), cargaClientes])
       .then(function (res) {
         setConfig(res[0]);
         updateSEO(res[0]);
         if (typeof window.renderSite === "function") {
-          window.renderSite(res[0], res[1]);
+          window.renderSite(res[0], res[1], res[2]);
         }
+        iniciarCarrito(res[0], res[1]);
         startup();
       })
       .catch(showLoadError);
+  }
+
+  /* El carrito arranca con el catálogo actual y el mensaje general de
+     pedidos configurado por el administrador (data/sitio.json → pedidos). */
+  function iniciarCarrito(sitio, pagina) {
+    if (!window.BQCarrito) { return; }
+    var problema = window.BQCarrito.iniciar({
+      catalogo: catalogoDesdePagina(pagina),
+      pedido: {
+        mensajeIntro: (sitio && sitio.pedidos && sitio.pedidos.mensajeIntro) || config.pedidoIntro,
+        mensajeCierre: (sitio && sitio.pedidos && sitio.pedidos.mensajeCierre) || config.pedidoCierre
+      }
+    });
+    window.BQCarrito.escucharStorage();
+    if (problema === "corrupto") {
+      window.setTimeout(function () {
+        mostrarToast("Tu pedido guardado tenía un error y se reinició.");
+      }, 600);
+    }
   }
 
   if (document.readyState === "loading") {
@@ -1084,10 +1650,24 @@
      (carruseles, reveal, menú, filtros). En el sitio público nadie lo
      llama; es inocuo. */
   window.BQPreview = {
-    renderizar: function (sitio, pagina) {
+    renderizar: function (sitio, pagina, clientes) {
       try {
+        /* La vista previa tiene que usar la config del MISMO borrador: si
+           no, cambiar el WhatsApp, el mapa o el carrusel en «Datos del
+           local» dejaba los enlaces y metadatos con el valor publicado. */
+        if (sitio && typeof sitio === "object") {
+          setConfig(sitio);
+          updateSEO(sitio);
+        }
         if (typeof window.renderSite === "function") {
-          window.renderSite(sitio, pagina);
+          window.renderSite(sitio, pagina, clientes);
+        }
+        if (window.BQCarrito) {
+          window.BQCarrito.setCatalogo(catalogoDesdePagina(pagina));
+          window.BQCarrito.setPedido({
+            mensajeIntro: (sitio && sitio.pedidos && sitio.pedidos.mensajeIntro) || config.pedidoIntro,
+            mensajeCierre: (sitio && sitio.pedidos && sitio.pedidos.mensajeCierre) || config.pedidoCierre
+          });
         }
         this.reiniciar();
       } catch (e) {
@@ -1109,13 +1689,11 @@
         setupScrollSpy();
         setupScrollProgress();
         setupAccesoPanel();
-        /* Sin typewriter en la vista previa: mostrar el hero completo */
+        setupCarrito();
+        /* En la vista previa el hero se muestra completo, sin esperar la
+           cascada de entrada. */
         var hero = document.querySelector(".hero.intro");
-        if (hero) {
-          hero.classList.add("is-entered");
-          var t = hero.querySelector(".hero-title[data-type]");
-          if (t) { t.classList.add("is-typed"); }
-        }
+        if (hero) { hero.classList.add("is-entered"); }
       } catch (e) {
         if (window.console) { console.warn("BQPreview.reiniciar:", e); }
       }

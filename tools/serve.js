@@ -67,7 +67,7 @@ function esPeticionLocal(req) {
   return tipo.indexOf("application/json") !== -1;
 }
 
-const ARCHIVOS_LOCALES = ["data/pagina.json", "data/sitio.json"];
+const ARCHIVOS_LOCALES = ["data/pagina.json", "data/sitio.json", "data/clientes.json"];
 
 function responderGuardarLocal(req, res) {
   if (!esPeticionLocal(req)) { return send(res, 403, "Origen no permitido"); }

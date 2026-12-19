@@ -28,21 +28,24 @@
   var BRANCH = "main";
   var ARCHIVO_PAGINA = "data/pagina.json";
   var ARCHIVO_SITIO = "data/sitio.json";
+  var ARCHIVO_CLIENTES = "data/clientes.json";
   var ESTADO = "https://api.github.com";
 
   var CLAVE_TOKEN = "BQ_TOKEN";
   var CLAVE_BORRADOR = "BQ_DRAFT_PAGINA";
   var CLAVE_BORRADOR_SITIO = "BQ_DRAFT_SITIO";
+  var CLAVE_BORRADOR_CLIENTES = "BQ_DRAFT_CLIENTES";
   var CLAVE_COPIAS = "BQ_COPIAS";
   var MAX_COPIAS = 15;
 
-  var TIPOS = ["hero", "categorias", "productos", "imagenTexto", "contacto"];
+  var TIPOS = ["hero", "categorias", "productos", "clientes", "imagenTexto", "contacto"];
 
   /* Etiquetas legibles por tipo de bloque */
   var ETIQUETAS = {
     hero: "Portada con fotos",
     categorias: "Categorías (Perros y Gatos)",
     productos: "Productos",
+    clientes: "Nuestros clientes",
     imagenTexto: "Imagen y texto",
     contacto: "Contacto"
   };
@@ -52,6 +55,7 @@
     hero: "Título, botones y carrusel de imágenes.",
     categorias: "Tarjetas con foto para Perros y Gatos.",
     productos: "Galería con filtros y tarjetas de producto.",
+    clientes: "Franja con historias de clientes y sus mascotas.",
     imagenTexto: "Foto a un lado y texto con viñetas al otro.",
     contacto: "WhatsApp, redes, ubicación y horarios."
   };
@@ -61,6 +65,7 @@
     hero: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M3 9h18"/><path d="M7 19h10"/></svg>',
     categorias: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>',
     productos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>',
+    clientes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 20v-1.6a3.4 3.4 0 0 0-3.4-3.4H6.4A3.4 3.4 0 0 0 3 18.4V20"/><circle cx="9.5" cy="8" r="3.2"/><path d="M16.5 11.2a3 3 0 1 0-1.2-5.8"/><path d="M21 20v-1.5a3.4 3.4 0 0 0-2.6-3.3"/></svg>',
     imagenTexto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="16" rx="1.5"/><path d="M14 6h7M14 10h7M14 14h4"/></svg>',
     contacto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg>'
   };
@@ -95,6 +100,12 @@
       intro: "", mostrarFiltros: true, buscador: true,
       categoriasProducto: [], ctaTexto: "Consultar disponibilidad",
       productos: []
+    },
+    clientes: {
+      tipo: "clientes", id: "clientes-nueva",
+      eyebrow: "Historias que nos mueven", titulo: "Nuestros clientes",
+      intro: "Personas y mascotas que confiaron en nosotros.",
+      ctaTexto: "Ver todas las historias", mostrar: true
     },
     imagenTexto: {
       tipo: "imagenTexto", id: "nosotros-nueva",
@@ -136,6 +147,26 @@
     var n = 2;
     while (usadas[propuesto + n]) { n += 1; }
     return propuesto + n;
+  }
+
+  /* Los identificadores de producto son globales: el carrito indexa el
+     catálogo por id, así que dos productos con el mismo id terminarían
+     fusionados o mostrando el precio del equivocado. */
+  function idsProductosUsados(secciones) {
+    var usados = {};
+    (secciones || []).forEach(function (s) {
+      if (!s || s.tipo !== "productos" || !Array.isArray(s.productos)) { return; }
+      s.productos.forEach(function (p) { if (p && p.id) { usados[p.id] = true; } });
+    });
+    return usados;
+  }
+
+  function idProductoUnico(base, usados) {
+    var propuesto = base || "producto-copia";
+    if (!usados[propuesto]) { return propuesto; }
+    var n = 2;
+    while (usados[propuesto + "-" + n]) { n += 1; }
+    return propuesto + "-" + n;
   }
 
   /* Base64 <-> UTF-8 (los textos tienen acentos y ñ) */
@@ -201,6 +232,12 @@
   function cerrarModal(modal) {
     if (!modal) { return; }
     modal.hidden = true;
+    /* La prueba del carrito se reinicia siempre que se cierra la ventana,
+       incluso si se cerró con Escape o haciendo clic afuera. */
+    if (modal.id === "modal-carrito-prueba" && window.BQCarritoPrueba &&
+        typeof window.BQCarritoPrueba.limpiar === "function") {
+      window.BQCarritoPrueba.limpiar();
+    }
     /* La ventana de edición (producto, foto, tarjeta) guarda su estado en
        el módulo de formularios: hay que soltarlo para que no se repinte
        sola. */
@@ -242,12 +279,15 @@
   var token = "";
   var shaPagina = "";
   var shaSitio = "";
+  var shaClientes = "";
   var datos = null;          // contenido completo de data/pagina.json
   var datosSitio = null;      // contenido completo de data/sitio.json
+  var datosClientes = null;   // contenido completo de data/clientes.json
   var borrador = false;      // cambios en la portada sin publicar
   var borradorSitio = false; // cambios en datos del local sin publicar
+  var borradorClientes = false; // cambios en clientes sin publicar
   var seccionAbierta = -1;    // índice de la sección en el formulario
-  var pestanaActual = "secciones"; // secciones | sitio
+  var pestanaActual = "secciones"; // secciones | clientes | sitio
   var modoPanel = "vista";   // vista | texto (panel derecho)
 
   /* Historial de deshacer/rehacer: instantáneas del modelo (pagina + sitio) */
@@ -300,9 +340,37 @@
       });
   }
 
-  /* PUT del archivo que reciba; sirve para pagina.json y sitio.json */
+  /* Los clientes son un archivo propio (data/clientes.json). Puede que
+     todavía no exista en el repo (si la sección es nueva): en ese caso se
+     sigue con un documento vacío y se crea al publicar por primera vez. */
+  function obtenerClientes() {
+    return apiGet("/repos/" + REPO + "/contents/" + ARCHIVO_CLIENTES + "?ref=" + BRANCH)
+      .then(function (info) {
+        shaClientes = info.sha;
+        var json = JSON.parse(textoDeB64(info.content));
+        if (!json || typeof json !== "object") { throw new Error("FORMATO"); }
+        return json;
+      })
+      .catch(function (err) {
+        if (String(err.message).indexOf("HTTP 404") !== -1) {
+          shaClientes = "";
+          return { pagina: {}, historias: [] };
+        }
+        throw err;
+      });
+  }
+
+  /* PUT del archivo que reciba; sirve para pagina.json, sitio.json y
+     clientes.json. Si el archivo todavía no existe (sha vacío), el campo
+     sha no se manda: así GitHub lo crea en lugar de rechazar el cambio. */
   function guardarArchivo(ruta, shaActual, jsonDoc, mensaje) {
     var cuerpo = JSON.stringify(jsonDoc, null, 2) + "\n";
+    var payload = {
+      message: mensaje,
+      content: b64DeTexto(cuerpo),
+      branch: BRANCH
+    };
+    if (shaActual) { payload.sha = shaActual; }
     return fetch(ESTADO + "/repos/" + REPO + "/contents/" + ruta, {
       method: "PUT",
       headers: {
@@ -311,12 +379,7 @@
         "X-GitHub-Api-Version": "2022-11-28",
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({
-        message: mensaje,
-        content: b64DeTexto(cuerpo),
-        branch: BRANCH,
-        sha: shaActual
-      })
+      body: JSON.stringify(payload)
     }).then(function (res) {
       if (res.status === 409 || res.status === 422) { throw new Error("CONFLICTO"); }
       if (res.status === 401) { throw new Error("TOKEN_INVALIDO"); }
@@ -339,6 +402,17 @@
     return guardarArchivo(ARCHIVO_SITIO, shaSitio, jsonDoc, mensaje)
       .then(function (info) {
         if (info.content && info.content.sha) { shaSitio = info.content.sha; }
+        return info;
+      });
+  }
+
+  /* Si el archivo de clientes todavía no existe, se sube sin sha: GitHub
+     lo crea. El error 409/422 se transforma en CONFLICTO (igual que el
+     resto de los archivos) para que nunca se pise nada a ciegas. */
+  function guardarClientes(jsonDoc, mensaje) {
+    return guardarArchivo(ARCHIVO_CLIENTES, shaClientes, jsonDoc, mensaje)
+      .then(function (info) {
+        if (info.content && info.content.sha) { shaClientes = info.content.sha; }
         return info;
       });
   }
@@ -425,7 +499,6 @@
 
   function migrarDatos(modelo) {
     if (!modelo || !Array.isArray(modelo.secciones)) { return modelo; }
-
     /* 1) Tarjetas de categorías (mascotas) con id estable. */
     var idsTarjetas = {};
     modelo.secciones.forEach(function (s) {
@@ -440,6 +513,9 @@
     });
 
     /* 2) Sección de productos: filtros, buscador y lista administrable. */
+    /* Los ids de producto son globales: el carrito indexa todo el catálogo
+       por id, así que una colisión entre secciones fusionaría productos. */
+    var idsProductos = {};
     var CATEGORIAS_BASE = [
       { id: "alimentos", titulo: "Alimentos" },
       { id: "descanso", titulo: "Descanso" },
@@ -451,7 +527,9 @@
       if (!s || s.tipo !== "productos") { return; }
       if (typeof s.mostrarFiltros !== "boolean") { s.mostrarFiltros = true; }
       if (typeof s.buscador !== "boolean") { s.buscador = true; }
-      if (!Array.isArray(s.categoriasProducto) || !s.categoriasProducto.length) {
+      /* Solo se crean las categorías base si la propiedad no existe. Una
+         lista vacía es una decisión del administrador y debe respetarse. */
+      if (!Array.isArray(s.categoriasProducto)) {
         s.categoriasProducto = CATEGORIAS_BASE.map(function (c) {
           return { id: c.id, titulo: c.titulo };
         });
@@ -479,9 +557,25 @@
       /* 3) Productos: mascotas como lista de ids, categorías como lista,
          destacado por defecto, y la vieja "etiqueta" se convierte en
          categoría (si era una etiqueta nueva, se crea en la lista). */
-      if (!Array.isArray(s.productos)) { return; }
+      if (!Array.isArray(s.productos)) { s.productos = []; }
       s.productos.forEach(function (p) {
         if (!p || typeof p !== "object") { return; }
+
+        /* Identificador permanente del producto. El carrito y el pedido de
+           WhatsApp lo usan para reconocer el producto aunque el nombre,
+           el precio o el lugar en la lista cambien. No se toca una vez
+           asignado (si el producto ya tiene id, se respeta). */
+        if (!p.id) {
+          p.id = idUnicoDe(normalizarTexto(p.titulo) || "producto", idsProductos);
+        } else {
+          /* Se respeta el id existente salvo que otro producto ya lo
+             use; en ese caso se agrega un sufijo para evitar la colisión. */
+          p.id = idUnicoDe(String(p.id), idsProductos);
+        }
+
+        /* Presentación (formato, peso, tamaño…): campo opcional que el
+           carrito muestra en el pedido. Si no está, queda vacío. */
+        if (typeof p.presentacion !== "string") { p.presentacion = ""; }
 
         if (typeof p.mascotas === "string") {
           var tokens = p.mascotas.split(/[\s,;]+/).filter(Boolean);
@@ -524,6 +618,75 @@
     return modelo;
   }
 
+  /* Migración de data/sitio.json: el grupo «pedidos» (mensaje general de
+     los pedidos por WhatsApp). Es idempotente: si ya existe, no se toca.
+     Los demás datos del local quedan intactos. */
+  var PEDIDO_INTRO_POR_DEFECTO = "Hola, quiero realizar el siguiente pedido:";
+  var PEDIDO_CIERRE_POR_DEFECTO = "¿Me confirmás disponibilidad, precio final y forma de entrega? Gracias.";
+
+  function migrarSitio(modelo) {
+    if (!modelo || typeof modelo !== "object") { return modelo; }
+    if (!modelo.pedidos || typeof modelo.pedidos !== "object") {
+      modelo.pedidos = {};
+    }
+    if (typeof modelo.pedidos.mensajeIntro !== "string") {
+      modelo.pedidos.mensajeIntro = PEDIDO_INTRO_POR_DEFECTO;
+    }
+    if (typeof modelo.pedidos.mensajeCierre !== "string") {
+      modelo.pedidos.mensajeCierre = PEDIDO_CIERRE_POR_DEFECTO;
+    }
+    return modelo;
+  }
+
+  /* Migración de data/clientes.json: completa los campos que el panel y
+     la web necesitan, sin tocar el contenido que el cliente ya cargó.
+     Es idempotente: si los datos ya están bien, quedan igual. */
+  function migrarClientes(modelo) {
+    if (!modelo || typeof modelo !== "object") { modelo = {}; }
+    if (!modelo.pagina || typeof modelo.pagina !== "object") { modelo.pagina = {}; }
+    var p = modelo.pagina;
+    if (typeof p.eyebrow !== "string") { p.eyebrow = "Historias que nos mueven"; }
+    if (typeof p.titulo !== "string") { p.titulo = "Nuestros clientes"; }
+    if (typeof p.intro !== "string") { p.intro = "Personas y mascotas que confiaron en nosotros."; }
+    /* La página ya no tiene botón ni filtros (se muestran como trayectoria):
+       se limpian esas claves viejas para no dejar configuración muerta. */
+    delete p.ctaTexto;
+    delete p.ctaEnlace;
+    delete p.filtros;
+
+    if (!Array.isArray(modelo.historias)) { modelo.historias = []; }
+    var ids = {};
+    modelo.historias.forEach(function (h) {
+      if (!h || typeof h !== "object") { return; }
+      if (!h.id) { h.id = "historia-" + normalizarTexto(h.nombre || "cliente"); }
+      h.id = idUnicoDe(String(h.id), ids);
+      if (typeof h.nombre !== "string") { h.nombre = ""; }
+      if (typeof h.mascota !== "string") { h.mascota = ""; }
+      if (typeof h.tipoMascota !== "string") { h.tipoMascota = "perro"; }
+      if (typeof h.foto !== "string") { h.foto = ""; }
+      if (typeof h.alt !== "string") { h.alt = ""; }
+      if (typeof h.testimonio !== "string") { h.testimonio = ""; }
+      if (typeof h.fechaConsentimiento !== "string") { h.fechaConsentimiento = ""; }
+      if (typeof h.origenConsentimiento !== "string") { h.origenConsentimiento = ""; }
+      if (typeof h.fecha !== "string") { h.fecha = ""; }
+      if (typeof h.consentimiento !== "boolean") { h.consentimiento = false; }
+      if (typeof h.visible !== "boolean") { h.visible = false; }
+      if (typeof h.destacada !== "boolean") { h.destacada = false; }
+      var estado = String(h.estado || "").trim().toLowerCase();
+      if (["borrador", "pendiente", "aprobada"].indexOf(estado) === -1) { estado = "pendiente"; }
+      h.estado = estado;
+      if (!Array.isArray(h.productos)) { h.productos = []; }
+      h.productos = h.productos.filter(function (x) { return x && typeof x === "object"; })
+        .map(function (x) {
+          return {
+            id: String(x.id || ""),
+            titulo: String(x.titulo || "")
+          };
+        });
+    });
+    return modelo;
+  }
+
   /* Modo local (localhost): lee data/*.json de esta misma carpeta,
      sin Worker ni token. Sirve para ver el panel y probar ediciones
      sin credenciales; publicar queda deshabilitado. */
@@ -539,10 +702,15 @@
       });
     };
 
-    Promise.all([pedirLocal(ARCHIVO_PAGINA), pedirLocal(ARCHIVO_SITIO)])
+    Promise.all([
+      pedirLocal(ARCHIVO_PAGINA),
+      pedirLocal(ARCHIVO_SITIO),
+      pedirLocal(ARCHIVO_CLIENTES).catch(function () { return { pagina: {}, historias: [] }; })
+    ])
       .then(function (paginaSitio) {
         datos = migrarDatos(paginaSitio[0]);
-        datosSitio = paginaSitio[1];
+        datosSitio = migrarSitio(paginaSitio[1]);
+        datosClientes = migrarClientes(paginaSitio[2]);
 
         historial = [];
         punteroHistorial = -1;
@@ -561,8 +729,17 @@
         if (crudoSitio) {
           try {
             var guardadoSitio = JSON.parse(crudoSitio);
-            if (guardadoSitio && typeof guardadoSitio === "object") { datosSitio = guardadoSitio; }
+            if (guardadoSitio && typeof guardadoSitio === "object") { datosSitio = migrarSitio(guardadoSitio); }
           } catch (e2) { localStorage.removeItem(CLAVE_BORRADOR_SITIO); }
+        }
+        var crudoClientes = localStorage.getItem(CLAVE_BORRADOR_CLIENTES);
+        if (crudoClientes) {
+          try {
+            var guardadoClientes = JSON.parse(crudoClientes);
+            if (guardadoClientes && typeof guardadoClientes === "object") {
+              datosClientes = migrarClientes(guardadoClientes);
+            }
+          } catch (e2) { localStorage.removeItem(CLAVE_BORRADOR_CLIENTES); }
         }
 
         /* Si el borrador era de antes de las categorías, se adapta al
@@ -570,6 +747,7 @@
            Como difiere de lo publicado, queda marcado como borrador:
            el usuario lo revisa antes de publicar. */
         datos = migrarDatos(datos);
+        sincronizarSimuladorCarrito();
 
         compararConPublicado();
         capturarHistorial(true);
@@ -578,7 +756,12 @@
         armarPlantillas();
         renderLista();
         actualizarModoPanel();
+        configurarPanelClientes();
         arrancarVistaPrevia();
+        actualizarLogoPanel();
+        /* Si la pestaña de datos está abierta, se repinta: al descartar
+           los cambios el formulario mostraba los valores viejos. */
+        if (pestanaActual === "sitio") { reconstruirFormSitio(); }
 
         var cuenta = $("#estado-cuenta");
         cuenta.textContent = "Modo local (sin publicar)";
@@ -641,9 +824,11 @@
       cuenta.textContent = yo.login ? "@" + yo.login : "";
       cuenta.hidden = false;
 
-      return Promise.all([obtenerPagina(), obtenerSitio()]).then(function (paginaSitio) {
+      return Promise.all([obtenerPagina(), obtenerSitio(), obtenerClientes()]).then(function (paginaSitio) {
         datos = migrarDatos(paginaSitio[0]);
-        datosSitio = paginaSitio[1];
+        datosSitio = migrarSitio(paginaSitio[1]);
+        datosClientes = migrarClientes(paginaSitio[2]);
+        sincronizarSimuladorCarrito();
 
         /* Base del historial y del chip: el estado tal cual está en GitHub */
         historial = [];
@@ -655,6 +840,7 @@
            borrador viejo nunca pisa el catálogo nuevo sin aviso. */
         var borradorPendiente = null;
         var borradorSitioPendiente = null;
+        var borradorClientesPendiente = null;
         var crudo = localStorage.getItem(CLAVE_BORRADOR);
         if (crudo) {
           try {
@@ -669,20 +855,32 @@
           try {
             var guardadoSitio = JSON.parse(crudoSitio);
             if (guardadoSitio && typeof guardadoSitio === "object") {
-              borradorSitioPendiente = guardadoSitio;
+              borradorSitioPendiente = migrarSitio(guardadoSitio);
             }
           } catch (e2) { localStorage.removeItem(CLAVE_BORRADOR_SITIO); }
+        }
+        var crudoClientes = localStorage.getItem(CLAVE_BORRADOR_CLIENTES);
+        if (crudoClientes) {
+          try {
+            var guardadoClientes = JSON.parse(crudoClientes);
+            if (guardadoClientes && typeof guardadoClientes === "object") {
+              borradorClientesPendiente = migrarClientes(guardadoClientes);
+            }
+          } catch (e2) { localStorage.removeItem(CLAVE_BORRADOR_CLIENTES); }
         }
 
         var difierePagina = borradorPendiente !== null &&
           JSON.stringify(borradorPendiente) !== JSON.stringify(datos);
         var difiereSitio = borradorSitioPendiente !== null &&
           JSON.stringify(borradorSitioPendiente) !== JSON.stringify(datosSitio);
-        var hayBorradorDistinto = difierePagina || difiereSitio;
+        var difiereClientes = borradorClientesPendiente !== null &&
+          JSON.stringify(borradorClientesPendiente) !== JSON.stringify(datosClientes);
+        var hayBorradorDistinto = difierePagina || difiereSitio || difiereClientes;
 
         var aplicarBorrador = function () {
           if (borradorPendiente) { datos = borradorPendiente; }
           if (borradorSitioPendiente) { datosSitio = borradorSitioPendiente; }
+          if (borradorClientesPendiente) { datosClientes = borradorClientesPendiente; }
         };
 
         /* El chip refleja la diferencia real con lo publicado */
@@ -698,6 +896,7 @@
               bNo.removeEventListener("click", descartar);
               localStorage.removeItem(CLAVE_BORRADOR);
               localStorage.removeItem(CLAVE_BORRADOR_SITIO);
+              localStorage.removeItem(CLAVE_BORRADOR_CLIENTES);
               toast("Borrador descartado: se usa lo publicado.", "ok");
             }, { once: true });
           }
@@ -706,20 +905,24 @@
             "Aceptar: cargar tu borrador. Cancelar: descartar el borrador y usar lo publicado.",
             function () {
               aplicarBorrador();
+              sincronizarSimuladorCarrito();
               compararConPublicado();
               capturarHistorial(true);
               actualizarEstadoCambios();
               armarPlantillas();
               renderLista();
               actualizarModoPanel();
+              configurarPanelClientes();
+              actualizarLogoPanel();
               programarRerender();
               toast("Se cargó tu borrador pendiente de publicar.", "ok");
             }
           );
-        } else if (borradorPendiente || borradorSitioPendiente) {
+        } else if (borradorPendiente || borradorSitioPendiente || borradorClientesPendiente) {
           /* Borrador idéntico a lo publicado: no hace ruido */
           localStorage.removeItem(CLAVE_BORRADOR);
           localStorage.removeItem(CLAVE_BORRADOR_SITIO);
+          localStorage.removeItem(CLAVE_BORRADOR_CLIENTES);
         }
 
         capturarHistorial(true);
@@ -728,7 +931,10 @@
         armarPlantillas();
         renderLista();
         actualizarModoPanel();
+        configurarPanelClientes();
         arrancarVistaPrevia();
+        actualizarLogoPanel();
+        if (pestanaActual === "sitio") { reconstruirFormSitio(); }
         window.clearTimeout(timerCarga);
         mostrarVista("vista-editor");
       });
@@ -797,8 +1003,8 @@
       "</span>";
 
     /* Clic en el cuerpo (no en los botones) → selecciona la sección y la
-        resalta en la vista previa. La edición de textos se hace directo
-        en la vista (clic en el texto) o con el modo «Textos». */
+        resalta en la vista previa. La edición se hace directo en la vista
+        (clic en el texto) o con el modo «Editar». */
     li.addEventListener("click", function (evento) {
       if (evento.target.closest("button")) { return; }
       seleccionarSeccion(indice);
@@ -870,11 +1076,13 @@
       else { localStorage.removeItem(CLAVE_BORRADOR); }
       if (borradorSitio) { localStorage.setItem(CLAVE_BORRADOR_SITIO, JSON.stringify(datosSitio)); }
       else { localStorage.removeItem(CLAVE_BORRADOR_SITIO); }
+      if (borradorClientes) { localStorage.setItem(CLAVE_BORRADOR_CLIENTES, JSON.stringify(datosClientes)); }
+      else { localStorage.removeItem(CLAVE_BORRADOR_CLIENTES); }
     } catch (e2) { /* modo privado: sin borrador persistente */ }
   }
 
   function actualizarEstadoCambios() {
-    var sucio = borrador || borradorSitio;
+    var sucio = borrador || borradorSitio || borradorClientes;
     $("#chip-cambios").hidden = !sucio;
     $("#boton-publicar").disabled = !sucio;
     $("#boton-descartar").disabled = !sucio;
@@ -894,11 +1102,19 @@
     actualizarEstadoCambios();
   }
 
+  function marcarCambiosClientes(sucio) {
+    borradorClientes = sucio;
+    if (sucio) { capturarHistorial(); }
+    actualizarEstadoCambios();
+  }
+
   /* ---------------------- Historial: deshacer / rehacer ------------------ */
-  /* Instantánea del modelo completo: pagina.json + sitio.json en un string.
-     El separador \u0000 no puede aparecer en JSON, así es seguro. */
+  /* Instantánea del modelo completo: pagina.json + sitio.json + clientes.json
+     en un string. El separador \u0000 no puede aparecer en JSON, así es
+     seguro. */
   function instantaneaActual() {
-    return JSON.stringify(datos) + "\u0000" + JSON.stringify(datosSitio);
+    return JSON.stringify(datos) + "\u0000" + JSON.stringify(datosSitio) + "\u0000" +
+      JSON.stringify(datosClientes || { pagina: {}, historias: [] });
   }
 
   /* Recalcula los flags de borrador comparando con lo publicado (sirve
@@ -909,6 +1125,7 @@
     var actual = instantaneaActual().split("\u0000");
     borrador = actual[0] !== base[0];
     borradorSitio = actual[1] !== base[1];
+    borradorClientes = (actual[2] || "") !== (base[2] || "");
   }
 
   /* Agrega una instantánea al historial. Con pausa corta para que una
@@ -943,10 +1160,18 @@
     /* Si había una edición abierta en la vista, se cierra sin escribir:
        el re-render va a reemplazar ese DOM de todos modos. */
     if (window.BQInline) { BQInline.cancelar(); }
+    /* La ficha de producto abierta apunta al modelo anterior: se cierra
+       para que no siga mostrando fotos que la instantánea ya no tiene. */
+    var fichaAbierta = $("#modal-item");
+    if (fichaAbierta && !fichaAbierta.hidden && window.BQModales && window.BQModales.cerrar) {
+      window.BQModales.cerrar(fichaAbierta);
+    }
     punteroHistorial = destino;
     var partes = historial[punteroHistorial].split("\u0000");
     datos = JSON.parse(partes[0]);
-    datosSitio = JSON.parse(partes[1]);
+    datosSitio = migrarSitio(JSON.parse(partes[1]));
+    datosClientes = migrarClientes(partes[2] ? JSON.parse(partes[2]) : { pagina: {}, historias: [] });
+    sincronizarSimuladorCarrito();
 
     /* La selección puede haber quedado fuera de rango */
     if (seccionAbierta >= datos.secciones.length) { seccionAbierta = -1; }
@@ -955,6 +1180,7 @@
     renderLista();
     if (pestanaActual === "secciones" && modoPanel === "texto") { actualizarFormularioActual(); }
     if (pestanaActual === "sitio") { reconstruirFormSitio(); }
+    if (pestanaActual === "clientes") { configurarPanelClientes(); }
     actualizarEstadoCambios();
     actualizarBotonesHistorial();
     programarRerender();
@@ -973,6 +1199,7 @@
     secciones.splice(hacia, 0, sacada);
     renderLista();
     marcarCambios(true);
+    sincronizarSimuladorCarrito();
     programarRerender();
   }
 
@@ -981,15 +1208,26 @@
     else { seccion.oculto = true; }
     renderLista();
     marcarCambios(true);
+    sincronizarSimuladorCarrito();
     programarRerender();
   }
 
   function duplicar(indice, seccion) {
     var copia = clon(seccion);
     if (copia.id) { copia.id = unicaId(copia.id, datos.secciones); }
+    if (copia.tipo === "productos" && Array.isArray(copia.productos)) {
+      var usados = idsProductosUsados(datos.secciones);
+      copia.productos.forEach(function (producto) {
+        if (!producto) { return; }
+        var base = (producto.id || "producto") + "-copia";
+        producto.id = idProductoUnico(base, usados);
+        usados[producto.id] = true;
+      });
+    }
     datos.secciones.splice(indice + 1, 0, copia);
     renderLista();
     marcarCambios(true);
+    sincronizarSimuladorCarrito();
     programarRerender();
     toast("Sección duplicada. Modificá su contenido antes de publicar.", "ok");
   }
@@ -998,6 +1236,7 @@
     datos.secciones.splice(indice, 1);
     renderLista();
     marcarCambios(true);
+    sincronizarSimuladorCarrito();
     programarRerender();
   }
 
@@ -1025,6 +1264,7 @@
     $("#modal-agregar").hidden = true;
     renderLista();
     marcarCambios(true);
+    sincronizarSimuladorCarrito();
     programarRerender();
     toast("Se agrega al final: movela arrastrándola hasta su lugar.", "ok");
   }
@@ -1100,9 +1340,11 @@
     function terminar() {
       if (destino === 0) {
         marcarCambios(true);
+        sincronizarSimuladorCarrito();
         if (modoPanel === "texto" && seccionAbierta === indice) { actualizarFormularioActual(); }
       } else {
         marcarCambiosSitio(true);
+        sincronizarSimuladorCarrito();
         if (pestanaActual === "sitio") { reconstruirFormSitio(); }
       }
       programarRerender();
@@ -1161,6 +1403,7 @@
        historial de deshacer: si no, Ctrl+Z no lo revertía y el cliente
        perdía el texto sin aviso. */
     marcarCambios(true);
+    sincronizarSimuladorCarrito();
     if (esEstructural) {
       actualizarFormularioActual();
     }
@@ -1174,14 +1417,29 @@
   }
 
   /* Callbacks del formulario de datos del local */
+  /* El logo de la barra del panel es el de la marca: si se cambia en
+     «Datos del local → Marca», se ve al instante. */
+  function actualizarLogoPanel() {
+    var imagen = $("#logo-panel");
+    if (!imagen) { return; }
+    var marca = (datosSitio && datosSitio.marca) || null;
+    var ruta = marca && marca.logo ? marca.logo : "";
+    if (!ruta) { return; }
+    try {
+      imagen.src = new URL(ruta, location.origin).href;
+    } catch (e) { /* ruta inválida: queda el logo del archivo */ }
+  }
+
   function reconstruirFormSitio() {
     if (!datosSitio) { return; }
+    actualizarLogoPanel();
     BQForm.construirSitio(datosSitio, $("#form-datos"), alCambiarSitioForm, alCambiarImagenSitio);
   }
 
   function alCambiarSitioForm(esEstructural) {
     /* Igual que en la portada: el cambio entra al historial de deshacer. */
     marcarCambiosSitio(true);
+    sincronizarSimuladorCarrito();
     if (esEstructural) {
       reconstruirFormSitio();
     }
@@ -1192,6 +1450,43 @@
 
   function alCambiarImagenSitio(ruta, config) {
     pedirImagen(1, -1, ruta, config);
+  }
+
+  /* ---------------------- Pestaña de clientes (clientes.json) ----------- */
+  /* Las historias de clientes se administran con un módulo aparte
+     (admin/editor-clientes.js). Acá se le pasa el modelo, el catálogo
+     (para elegir los productos relacionados) y los dos ganchos que
+     necesita:
+       · alCambiar: el cambio entra al borrador y al historial de deshacer
+       · alElegirImagen: abre el selector de fotos (BQMedia) */
+  function configurarPanelClientes() {
+    if (!window.BQClientes) { return; }
+    if (!datosClientes) { datosClientes = { pagina: {}, historias: [] }; }
+    window.BQClientes.configurar(datosClientes, datos, {
+      datosSitio: function () { return datosSitio; },
+      alCambiar: function () {
+        marcarCambiosClientes(true);
+        /* La franja de la portada se actualiza al instante: si el cliente
+           aprueba una historia, la ve aparecer en la vista previa. */
+        programarRerender();
+      },
+      alElegirImagen: function (id) {
+        if (!window.BQMedia) { return; }
+        window.BQMedia.abrir({
+          titulo: "Elegir foto del cliente",
+          tipo: "foto",
+          alElegir: function (media) {
+            window.BQClientes.aplicarImagen(id, media);
+          }
+        });
+      }
+    });
+    window.BQClientes.render();
+    /* Si hay una historia abierta en el modal, se repinta: así, después de
+       deshacer, la ventana no muestra datos viejos. */
+    if (typeof window.BQClientes.refrescar === "function") {
+      window.BQClientes.refrescar();
+    }
   }
 
   function indicePorId(id) {
@@ -1216,6 +1511,7 @@
         if (!sec) { return; }
         escribirEn(sec, ruta, valor);
         marcarCambios(true);
+        sincronizarSimuladorCarrito();
         if (pestanaActual === "secciones" && modoPanel === "texto" && seccionAbierta === indice) {
           actualizarFormularioActual();
         }
@@ -1224,6 +1520,7 @@
         if (!datosSitio) { return; }
         escribirEn(datosSitio, ruta, valor);
         marcarCambiosSitio(true);
+        sincronizarSimuladorCarrito();
         if (pestanaActual === "sitio") { reconstruirFormSitio(); }
       },
       alPedirImagen: function (info) {
@@ -1243,6 +1540,7 @@
           function () {
             sec.productos.splice(i, 1);
             marcarCambios(true);
+            sincronizarSimuladorCarrito();
             if (modoPanel === "texto" && seccionAbierta === indice) { actualizarFormularioActual(); }
             programarRerender();
             toast("Producto quitado del borrador.", "ok");
@@ -1297,9 +1595,14 @@
     if (window.BQInline) { BQInline.cancelar(); }
     var y = win.scrollY || 0;
     if (win.BQPreview && datosSitio && datos) {
-      try { win.BQPreview.renderizar(datosSitio, datos); } catch (e2) {}
+      try { win.BQPreview.renderizar(datosSitio, datos, datosClientes); } catch (e2) {}
     }
     aplicarSubidasEnVista(marco);
+    /* La subpágina /clientes/ también puede cambiar por datos del local
+       (logo, WhatsApp): se le pasa el mismo borrador actualizado. */
+    if (window.BQClientes && typeof window.BQClientes.actualizarPrevio === "function") {
+      window.BQClientes.actualizarPrevio();
+    }
     BQInline.aplicar(marco, ganchosInline());
     if (seccionAbierta >= 0 && datos && datos.secciones[seccionAbierta]) {
       BQInline.seleccionar(datos.secciones[seccionAbierta].id, false);
@@ -1327,7 +1630,7 @@
           win.document.querySelector("main section");
         if (listo || intentos > 30) {
           if (win && win.BQPreview && datosSitio && datos) {
-            try { win.BQPreview.renderizar(datosSitio, datos); } catch (e2) {}
+            try { win.BQPreview.renderizar(datosSitio, datos, datosClientes); } catch (e2) {}
           }
           aplicarSubidasEnVista(marco);
           BQInline.aplicar(marco, ganchosInline());
@@ -1360,8 +1663,18 @@
     }
   }
 
-  /* Formulario de la sección seleccionada (modo «Textos» del panel) */
+  /* El simulador del carrito siempre usa el borrador actual. Se llama
+     también al cargar y después de deshacer, descartar o restaurar una
+     versión, porque esas acciones reemplazan los objetos del modelo. */
+  function sincronizarSimuladorCarrito() {
+    if (window.BQCarritoPrueba && typeof window.BQCarritoPrueba.configurar === "function") {
+      window.BQCarritoPrueba.configurar(datos, datosSitio);
+    }
+  }
+
+  /* Formulario de la sección seleccionada (modo «Editar» del panel) */
   function actualizarFormularioActual() {
+    sincronizarSimuladorCarrito();
     if (!datos || seccionAbierta < 0 || !datos.secciones[seccionAbierta]) {
       cerrarFormularioSeccion();
       return;
@@ -1378,14 +1691,15 @@
     BQForm.setDatos(datos);
     BQForm.setSitio(datosSitio);
     BQForm.construirSeccion(datos.secciones[seccionAbierta], caja,
-      alCambiarSeccionForm, alCambiarImagenSeccion, alCambiarSitioForm);
+      alCambiarSeccionForm, alCambiarImagenSeccion, alCambiarSitioForm,
+      function () { activarPestana("clientes"); });
     if (caja) { caja.scrollTop = scroll; }
   }
 
   function cerrarFormularioSeccion() {
     var caja = $("#form-seccion");
     if (caja) {
-      caja.innerHTML = '<p class="form-vacio">Elegí una sección de la lista para editar sus textos.</p>';
+      caja.innerHTML = '<p class="form-vacio">Elegí una sección de la lista para editarla.</p>';
     }
   }
 
@@ -1395,6 +1709,10 @@
     var esTexto = modoPanel === "texto";
     $("#modo-vista").classList.toggle("is-activo", !esTexto);
     $("#modo-texto").classList.toggle("is-activo", esTexto);
+    $("#modo-vista").setAttribute("aria-selected", esTexto ? "false" : "true");
+    $("#modo-texto").setAttribute("aria-selected", esTexto ? "true" : "false");
+    $("#modo-vista").setAttribute("tabindex", esTexto ? "-1" : "0");
+    $("#modo-texto").setAttribute("tabindex", esTexto ? "0" : "-1");
     document.querySelector(".vista-barra").hidden = false;
     document.querySelector(".vista-marco").hidden = esTexto;
     $("#form-seccion").hidden = !esTexto;
@@ -1410,19 +1728,37 @@
     }
   }
 
-  /* Cambia entre “Secciones de la portada” y “Datos del local” */
+  /* Cambia entre “Secciones de la portada”, “Clientes” y “Datos del local” */
   function activarPestana(nombre) {
     pestanaActual = nombre;
     $$(".pestana").forEach(function (p) {
       p.classList.toggle("is-activa", p.getAttribute("data-pestana") === nombre);
     });
     var esSitio = nombre === "sitio";
+    var esClientes = nombre === "clientes";
+    /* La zona sabe en qué modo está: con eso el CSS decide si la vista previa
+       va al costado (Datos del local, Clientes) o no (Secciones). */
+    var zona = document.querySelector(".zona");
+    if (zona) {
+      zona.classList.toggle("modo-sitio", esSitio);
+      zona.classList.toggle("modo-clientes", esClientes);
+    }
     /* En "Datos del local" la lista de secciones no aplica, pero la vista
        previa SÍ: así la clienta ve cambiar el encabezado, el contacto y el
-       pie mientras los edita, en vez de trabajar a ciegas. */
-    document.querySelector(".panel-lista").hidden = esSitio;
+       pie mientras los edita, en vez de trabajar a ciegas.
+       En "Clientes" el panel es propio (historias, fotos y consentimiento):
+       se muestra a pantalla completa y la vista previa de la portada queda
+       escondida, porque acá lo que se edita es otra página. */
+    document.querySelector(".panel-lista").hidden = esSitio || esClientes;
+    document.querySelector(".cuerpo").hidden = esClientes;
     $("#panel-datos").hidden = !esSitio;
-    if (esSitio) {
+    $("#panel-clientes").hidden = !esClientes;
+    if (esClientes) {
+      document.querySelector(".vista-barra").hidden = true;
+      document.querySelector(".vista-marco").hidden = true;
+      $("#form-seccion").hidden = true;
+      configurarPanelClientes();
+    } else if (esSitio) {
       document.querySelector(".vista-barra").hidden = true;
       document.querySelector(".vista-marco").hidden = false;
       $("#form-seccion").hidden = true;
@@ -1477,8 +1813,20 @@
   }
 
   function listarVersiones() {
-    $("#modal-versiones").hidden = false;
+    /* En modo local no hay token ni GitHub: antes se llamaba igual y el 401
+       se interpretaba como "sesión vencida", que sacaba al usuario del panel
+       y lo dejaba en la pantalla de login. Ahora se avisa y no se llama. */
+    abrirModal($("#modal-versiones"));
     var zona = $("#versiones-lista");
+    if (MODO_LOCAL || !token) {
+      zona.innerHTML = "";
+      var aviso = document.createElement("p");
+      aviso.className = "form-vacio";
+      aviso.textContent = "El historial de versiones muestra los cambios ya publicados en internet. " +
+        "Para verlo, abrí el panel desde el dominio publicado (con sesión iniciada).";
+      zona.appendChild(aviso);
+      return;
+    }
     zona.innerHTML = '<p class="form-vacio">Cargando el historial…</p>';
 
     var pedir = function (rutaArchivo, titulo) {
@@ -1500,7 +1848,8 @@
 
     Promise.all([
       pedir(ARCHIVO_PAGINA, "Portada (pagina.json)"),
-      pedir(ARCHIVO_SITIO, "Datos del local (sitio.json)")
+      pedir(ARCHIVO_SITIO, "Datos del local (sitio.json)"),
+      pedir(ARCHIVO_CLIENTES, "Clientes (clientes.json)")
     ]).then(function (listas) {
       zona.innerHTML = "";
       listas.forEach(function (grupo) {
@@ -1566,13 +1915,20 @@
         if (rutaArchivo === ARCHIVO_PAGINA) {
           if (!json || !Array.isArray(json.secciones)) { throw new Error("FORMATO"); }
           datos = migrarDatos(json);
+          sincronizarSimuladorCarrito();
           seccionAbierta = -1;
           renderLista();
           if (pestanaActual === "secciones" && modoPanel === "texto") { actualizarFormularioActual(); }
           marcarCambios(true);
+        } else if (rutaArchivo === ARCHIVO_CLIENTES) {
+          if (!json || typeof json !== "object") { throw new Error("FORMATO"); }
+          datosClientes = migrarClientes(json);
+          if (pestanaActual === "clientes") { configurarPanelClientes(); }
+          marcarCambiosClientes(true);
         } else {
           if (!json || typeof json !== "object") { throw new Error("FORMATO"); }
-          datosSitio = json;
+          datosSitio = migrarSitio(json);
+          sincronizarSimuladorCarrito();
           if (pestanaActual === "sitio") { reconstruirFormSitio(); }
           marcarCambiosSitio(true);
         }
@@ -1615,14 +1971,15 @@
   }
 
   function guardarCopia(etiqueta, silencioso) {
-    if (!datos && !datosSitio) { return null; }
+    if (!datos && !datosSitio && !datosClientes) { return null; }
     var lista = leerCopias();
     var copia = {
       id: String(Date.now()),
       fecha: new Date().toISOString(),
       etiqueta: etiqueta || "Copia manual",
       pagina: datos ? JSON.stringify(datos) : null,
-      sitio: datosSitio ? JSON.stringify(datosSitio) : null
+      sitio: datosSitio ? JSON.stringify(datosSitio) : null,
+      clientes: datosClientes ? JSON.stringify(datosClientes) : null
     };
     lista.unshift(copia);
     while (lista.length > MAX_COPIAS) { lista.pop(); }
@@ -1650,8 +2007,12 @@
       etiqueta.textContent = copia.etiqueta;
       info.appendChild(etiqueta);
       var fecha = document.createElement("small");
+      var partes = [];
+      if (copia.pagina) { partes.push("portada"); }
+      if (copia.sitio) { partes.push("datos del local"); }
+      if (copia.clientes) { partes.push("clientes"); }
       fecha.textContent = fechaLegible(copia.fecha) +
-        " · " + (copia.pagina ? "portada" : "") + (copia.pagina && copia.sitio ? " + " : "") + (copia.sitio ? "datos del local" : "");
+        (partes.length ? " · " + partes.join(" + ") : "");
       info.appendChild(fecha);
       fila.appendChild(info);
 
@@ -1684,10 +2045,11 @@
 
   /* Carga una copia (o un archivo subido) como BORRADOR: nunca publica,
      y queda en el historial de deshacer. */
-  function aplicarCopiaBorrador(objPagina, objSitio, aviso) {
+  function aplicarCopiaBorrador(objPagina, objSitio, objClientes, aviso) {
     if (objPagina) {
       if (!objPagina.secciones || !Array.isArray(objPagina.secciones)) { throw new Error("FORMATO"); }
       datos = migrarDatos(objPagina);
+      sincronizarSimuladorCarrito();
       seccionAbierta = -1;
       renderLista();
       if (pestanaActual === "secciones" && modoPanel === "texto") { actualizarFormularioActual(); }
@@ -1695,9 +2057,16 @@
     }
     if (objSitio) {
       if (typeof objSitio !== "object") { throw new Error("FORMATO"); }
-      datosSitio = objSitio;
+      datosSitio = migrarSitio(objSitio);
+      sincronizarSimuladorCarrito();
       if (pestanaActual === "sitio") { reconstruirFormSitio(); }
       marcarCambiosSitio(true);
+    }
+    if (objClientes) {
+      if (typeof objClientes !== "object") { throw new Error("FORMATO"); }
+      datosClientes = migrarClientes(objClientes);
+      if (pestanaActual === "clientes") { configurarPanelClientes(); }
+      marcarCambiosClientes(true);
     }
     capturarHistorial(true);
     programarRerender();
@@ -1712,6 +2081,7 @@
       aplicarCopiaBorrador(
         copia.pagina ? JSON.parse(copia.pagina) : null,
         copia.sitio ? JSON.parse(copia.sitio) : null,
+        copia.clientes ? JSON.parse(copia.clientes) : null,
         "Copia del " + fechaLegible(copia.fecha) + " cargada como borrador."
       );
     } catch (e2) {
@@ -1726,7 +2096,8 @@
       fecha: copia.fecha,
       etiqueta: copia.etiqueta,
       pagina: copia.pagina ? JSON.parse(copia.pagina) : null,
-      sitio: copia.sitio ? JSON.parse(copia.sitio) : null
+      sitio: copia.sitio ? JSON.parse(copia.sitio) : null,
+      clientes: copia.clientes ? JSON.parse(copia.clientes) : null
     }, null, 2);
     var blob = new Blob([contenido], { type: "application/json" });
     var url = URL.createObjectURL(blob);
@@ -1751,14 +2122,15 @@
         var doc = JSON.parse(String(lector.result));
         var objPagina = doc.pagina || null;
         var objSitio = doc.sitio || null;
-        if (!objPagina && !objSitio) { throw new Error("El archivo no tiene contenido reconocible."); }
+        var objClientes = doc.clientes || null;
+        if (!objPagina && !objSitio && !objClientes) { throw new Error("El archivo no tiene contenido reconocible."); }
         if (objPagina && !Array.isArray(objPagina.secciones)) {
           /* tolerancia: archivo con la portada sola */
           if (Array.isArray(doc)) { objPagina = { secciones: doc }; }
           else if (doc.secciones) { objPagina = doc; objSitio = objSitio || null; }
         }
         $("#modal-copias").hidden = true;
-        aplicarCopiaBorrador(objPagina, objSitio, "Copia del archivo cargada como borrador.");
+        aplicarCopiaBorrador(objPagina, objSitio, objClientes, "Copia del archivo cargada como borrador.");
         guardarCopia("Subida desde archivo", true);
       } catch (e2) {
         toast("No se pudo leer el archivo: " + e2.message, "error");
@@ -1826,6 +2198,19 @@
         borradorSitio = false;
       }));
     }
+    if (borradorClientes) {
+      pasos.push(fetch("/__local/guardar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          archivo: ARCHIVO_CLIENTES,
+          contenido: JSON.stringify(datosClientes, null, 2) + "\n"
+        })
+      }).then(function (res) {
+        if (!res.ok) { throw new Error("HTTP " + res.status); }
+        borradorClientes = false;
+      }));
+    }
 
     Promise.all(pasos).then(function () {
       instantaneaPublicada = instantaneaActual();
@@ -1853,6 +2238,7 @@
            (otra pestaña del panel, el modo avanzado, un commit directo…) */
         var conflictoPagina = false;
         var conflictoSitio = false;
+        var conflictoClientes = false;
         var chequeo = Promise.resolve();
         if (borrador) {
           chequeo = chequeo.then(function () {
@@ -1868,9 +2254,19 @@
             });
           });
         }
+        if (borradorClientes) {
+          chequeo = chequeo.then(function () {
+            /* Si el archivo de clientes todavía no existe en el repo, no
+               hay conflicto posible: se crea. */
+            if (!shaClientes) { return null; }
+            return vigilarSha(ARCHIVO_CLIENTES).then(function (remoto) {
+              conflictoClientes = remoto !== shaClientes;
+            });
+          });
+        }
 
         chequeo.then(function () {
-          if (conflictoPagina || conflictoSitio) {
+          if (conflictoPagina || conflictoSitio || conflictoClientes) {
             mostrarVista("vista-editor");
             pedirConfirmacion(
               "El contenido cambió en GitHub mientras lo editabas (por ejemplo desde el modo avanzado o desde otra pestaña). " +
@@ -1895,8 +2291,8 @@
     /* Copia de seguridad automática antes de escribir en GitHub */
     guardarCopia("Antes de publicar", true);
 
-    /* Publica primero la portada y después los datos del local:
-       dos commits chicos y claros en el historial del repo. */
+    /* Publica primero la portada, después los datos del local y por último
+       las historias de clientes: commits chicos y claros en el historial. */
     var pasoPagina = borrador
       ? guardarPagina(datos, "Editor visual: actualizar secciones de la portada")
           .then(function () { borrador = false; })
@@ -1907,6 +2303,12 @@
         if (borradorSitio) {
           return guardarSitio(datosSitio, "Editor visual: actualizar datos del local")
             .then(function () { borradorSitio = false; });
+        }
+      })
+      .then(function () {
+        if (borradorClientes) {
+          return guardarClientes(datosClientes, "Editor visual: actualizar historias de clientes")
+            .then(function () { borradorClientes = false; });
         }
       })
       .then(function () {
@@ -1942,6 +2344,7 @@
     window.clearTimeout(timerBorrador);
     localStorage.removeItem(CLAVE_BORRADOR);
     localStorage.removeItem(CLAVE_BORRADOR_SITIO);
+    localStorage.removeItem(CLAVE_BORRADOR_CLIENTES);
     cargarEditor();
   }
 
@@ -1950,7 +2353,7 @@
     /* Si la clienta cierra la pestaña con cambios sin publicar, el
        borrador se guarda igual (el retardo no debe comerse el trabajo). */
     window.addEventListener("beforeunload", function () {
-      if (borrador || borradorSitio) { guardarBorradores(); }
+      if (borrador || borradorSitio || borradorClientes) { guardarBorradores(); }
     });
 
     $("#boton-login").addEventListener("click", iniciarLogin);
@@ -1975,8 +2378,12 @@
 
     $("#boton-publicar").addEventListener("click", publicar);
     $("#boton-descartar").addEventListener("click", function () {
+      /* En local no se vuelve a GitHub: se recarga esta carpeta. El texto
+         decía siempre «GitHub» y daba miedo cuando no era cierto. */
       pedirConfirmacion(
-        "¿Descartar todos los cambios sin publicar? Se vuelve a la última versión en GitHub.",
+        MODO_LOCAL
+          ? "¿Descartar todos los cambios sin publicar? Se vuelve a la última versión guardada en esta carpeta."
+          : "¿Descartar todos los cambios sin publicar? Se vuelve a la última versión en GitHub.",
         function () { volverACargar(); }
       );
     });
@@ -1993,7 +2400,7 @@
     /* Copias de seguridad locales */
     $("#boton-copias").addEventListener("click", function () {
       pintarCopias();
-      $("#modal-copias").hidden = false;
+      abrirModal($("#modal-copias"));
     });
     $("#copias-guardar").addEventListener("click", function () {
       guardarCopia("Copia manual");
@@ -2007,7 +2414,7 @@
 
     /* Ayuda del panel */
     $("#boton-ayuda").addEventListener("click", function () {
-      $("#modal-ayuda").hidden = false;
+      abrirModal($("#modal-ayuda"));
     });
     document.addEventListener("keydown", function (ev) {
       if (!(ev.ctrlKey || ev.metaKey)) { return; }
@@ -2028,7 +2435,7 @@
     /* Vista previa: edición directa dentro del iframe */
     prepararVistaPrevia();
 
-    /* Modos del panel derecho: Vista previa ⟷ Textos */
+    /* Modos del panel derecho: Vista previa ⟷ Editar */
     $("#modo-vista").addEventListener("click", function () {
       modoPanel = "vista";
       actualizarModoPanel();
@@ -2036,6 +2443,17 @@
     $("#modo-texto").addEventListener("click", function () {
       modoPanel = "texto";
       actualizarModoPanel();
+    });
+    /* Navegación de pestañas con teclado: ←/→,Inicio y Fin. */
+    $(".vista-modos").addEventListener("keydown", function (ev) {
+      var tecla = ev.key;
+      if (tecla !== "ArrowLeft" && tecla !== "ArrowRight" && tecla !== "Home" && tecla !== "End") { return; }
+      ev.preventDefault();
+      var irAEditar = tecla === "ArrowRight" || tecla === "End";
+      if (tecla === "ArrowLeft" || tecla === "Home") { irAEditar = false; }
+      modoPanel = irAEditar ? "texto" : "vista";
+      actualizarModoPanel();
+      (irAEditar ? $("#modo-texto") : $("#modo-vista")).focus();
     });
 
     /* Pestañas: Secciones de la portada / Datos del local */
@@ -2098,8 +2516,28 @@
   }
 
   /* -------------------------------- Init -------------------------------- */
+  /* Envolver los paneles una sola vez, para que «Datos del local» y
+     «Clientes» puedan mostrar el formulario ancho con la vista previa al
+     costado, en lugar de partir la pantalla al medio. Se hace al arrancar
+     porque mover nodos en cada cambio de pestaña sería frágil. */
+  function envolverPaneles() {
+    var editor = $("#vista-editor");
+    if (!editor || editor.querySelector(".zona")) { return; }
+    var cuerpo = editor.querySelector(".cuerpo");
+    var datos = $("#panel-datos");
+    var clientes = $("#panel-clientes");
+    if (!cuerpo || !datos || !clientes) { return; }
+    var zona = document.createElement("div");
+    zona.className = "zona";
+    editor.insertBefore(zona, cuerpo);
+    zona.appendChild(cuerpo);
+    zona.appendChild(datos);
+    zona.appendChild(clientes);
+  }
+
   function init() {
     try {
+      envolverPaneles();
       conectarEventos();
       var vinoPorLogin = sessionStorage.getItem("BQ_LOGIN") === "1";
       var trajoToken = capturarTokenDelHash();

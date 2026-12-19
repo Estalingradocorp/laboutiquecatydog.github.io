@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <script>document.documentElement.classList.add('js');</script>
+
+  <title>Nuestros clientes · La Boutique Cat & Dog</title>
+  <meta name="description" content="Historias de clientes de La Boutique Cat & Dog: personas y mascotas que confiaron en nosotros. Un recorrido por nuestra trayectoria." />
+  <meta name="author" content="La Boutique Cat & Dog" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#121212" />
+  <link rel="canonical" href="https://laboutiquecatydog.com.ar/clientes/" />
+
+  <!-- Content Security Policy: igual que la portada (solo recursos propios). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/x7W7R75k8Roq0WaVRQX9blP4OufE5xbAdzklGxsgpw='; style-src 'self' 'unsafe-inline' fonts.googleapis.com; font-src 'self' fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'self'; object-src 'none'" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="La Boutique Cat & Dog" />
+  <meta property="og:title" content="Nuestros clientes · La Boutique Cat & Dog" />
+  <meta property="og:description" content="Personas y mascotas que confiaron en La Boutique Cat & Dog." />
+  <meta property="og:image" content="https://laboutiquecatydog.com.ar/assets/img/og-image.jpg" />
+  <meta property="og:url" content="https://laboutiquecatydog.com.ar/clientes/" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg" />
+  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../css/styles.css?v=6195ef77" />
+  <link rel="stylesheet" href="../css/clientes.css?v=6195ef77" />
+</head>
+<body class="pagina-clientes">
+  <a class="skip-link" href="#clientes-cuerpo">Saltar al contenido principal</a>
+
+  <!-- ============ HEADER ============ -->
+  <header class="cl-header">
+    <div class="container cl-header-inner">
+      <a class="cl-brand" href="../" aria-label="La Boutique Cat & Dog — Inicio">
+        <img id="clientes-logo" class="cl-brand-logo" src="../assets/img/logo-b00865.png" alt="" width="300" height="300" />
+        <span class="cl-brand-nombre">La Boutique <em>Cat & Dog</em></span>
+      </a>
+      <nav class="cl-nav" aria-label="Navegación de la página">
+        <a class="cl-nav-link" href="../">Volver a la tienda</a>
+        <a class="btn btn-whatsapp btn-sm cl-wa" id="clientes-wa" href="#" hidden>
+          <span id="clientes-wa-texto">WhatsApp</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ============ CONTENIDO ============ -->
+  <main id="clientes-cuerpo" class="cl-main">
+    <section class="cl-hero">
+      <div class="container cl-hero-caja">
+        <div class="cl-hero-copia">
+          <p class="eyebrow" id="clientes-eyebrow"></p>
+          <h1 id="clientes-titulo">Nuestros clientes</h1>
+          <p class="cl-intro" id="clientes-intro"></p>
+        </div>
+        <!-- Sello: el año de la historia más antigua, calculado de los datos.
+             No es texto fijo ni repite el contador de la sección. -->
+        <p class="cl-sello" id="clientes-sello" hidden></p>
+      </div>
+    </section>
+
+    <section class="cl-seccion">
+      <div class="container">
+        <div class="cl-tray-cabecera">
+          <h2 class="cl-tray-titulo">Nuestra trayectoria</h2>
+          <span class="cl-contador" id="clientes-contador" aria-live="polite">0 historias</span>
+        </div>
+
+        <!-- El recorrido: una línea continua conecta las historias, alternadas
+             a izquierda y derecha, y se dibuja al hacer scroll. El SVG lo crea
+             js/cliente-senda.js midiendo las tarjetas ya renderizadas; la lista
+             conserva el orden cronológico en el DOM (la alternancia es visual). -->
+        <div class="cl-recorrido" id="clientes-recorrido">
+          <ol class="cl-estaciones" id="clientes-trayectoria"></ol>
+        </div>
+
+        <p class="cl-vacio" id="clientes-vacio" hidden>
+          <span id="clientes-vacio-texto">Todavía no hay historias publicadas.</span>
+        </p>
+
+        <div class="cl-mas-wrap">
+          <button class="btn btn-outline cl-mas" id="clientes-mas" type="button" data-clientes-mas hidden>
+            <span id="clientes-mas-texto">Ver más historias</span>
+          </button>
+        </div>
+
+        <p class="cl-error" id="clientes-error" role="alert" hidden></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ VISOR DE HISTORIA ============ -->
+  <div class="cl-visor" id="visor-clientes" hidden role="dialog" aria-modal="true" aria-labelledby="visor-nombre">
+    <div class="cl-visor-fondo" data-visor-cerrar></div>
+    <div class="cl-visor-caja" role="document">
+      <button class="cl-visor-cerrar" type="button" data-visor-cerrar aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <button class="cl-visor-nav es-prev" type="button" data-visor-prev aria-label="Historia anterior">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button class="cl-visor-nav es-next" type="button" data-visor-next aria-label="Historia siguiente">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <figure class="cl-visor-media">
+        <img id="visor-imagen" src="" alt="" />
+      </figure>
+      <div class="cl-visor-texto">
+        <span class="cl-visor-tipo" id="visor-tipo"></span>
+        <h2 id="visor-nombre"></h2>
+        <p class="cl-visor-mascota" id="visor-mascota" hidden></p>
+        <blockquote class="cl-visor-testimonio" id="visor-testimonio" hidden></blockquote>
+        <div class="cl-visor-productos" id="visor-productos" hidden></div>
+        <p class="cl-visor-posicion" id="visor-posicion"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PIE ============ -->
+  <footer class="cl-footer">
+    <div class="container cl-footer-inner">
+      <p>© <span id="cl-anio">2026</span> La Boutique Cat & Dog · Salta, Argentina</p>
+      <p class="cl-footer-links">
+        <a href="../privacidad.html">Aviso de privacidad</a>
+        <span aria-hidden="true">·</span>
+        <a href="../terminos.html">Términos y condiciones</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://estalingradocorp.com.ar/" target="_blank" rel="noopener">Desarrollo y operación: Estalingrado Corp</a>
+      </p>
+    </div>
+  </footer>
+
+  <script src="../js/cliente-tarjeta.js?v=6195ef77"></script>
+  <script src="../js/cliente-senda.js?v=6195ef77"></script>
+  <script src="../js/clientes.js?v=6195ef77"></script>
+</body>
+</html>

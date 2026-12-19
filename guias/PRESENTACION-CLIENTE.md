@@ -6,8 +6,8 @@ Para presentar la web y el panel al cliente. Está pensada para una reunión de 
 
 ## 1) Checklist antes de la reunión
 
-- [ ] Web cargada en una pestaña: `https://laboutiquecatydog.github.io/`
-- [ ] Panel ya logueado en otra pestaña: `https://laboutiquecatydog.github.io/admin/editor.html`
+- [ ] Web cargada en una pestaña: `https://laboutiquecatydog.com.ar/`
+- [ ] Panel ya logueado en otra pestaña: `https://laboutiquecatydog.com.ar/admin/editor.html`
 - [ ] **Practicá la demo una vez antes** (editá un texto, publicalo, refrescá la web — y deshacé después con las flechas).
 - [ ] Tener a mano: `guias/INFORME-SEGURIDAD.md` (para mostrarlo si preguntan por seguridad).
 - [ ] Celular con la web abierta (para mostrar el responsive).
@@ -21,7 +21,7 @@ Para presentar la web y el panel al cliente. Está pensada para una reunión de 
 ### Apertura (1 min) — en la web pública
 > "Esta es tu página. Todo lo que ves —textos, fotos, productos, precios, horarios— lo podés cambiar vos misma, desde tu celu o tu compu, sin pedirle nada a nadie. Te muestro."
 
-### Textos en vivo (3 min) — el momento "wow"
+### Edición en vivo (3 min) — el momento "wow"
 1. Abrí el panel (ya logueado).
 2. Decí: "Toco el título de tu página…" (clic en el título en la vista previa) "…y escribo lo que quiera." Cambialo por algo real suyo (ej.: su promo del día).
 3. "Veo el cambio acá en la vista previa al instante."
@@ -31,9 +31,10 @@ Para presentar la web y el panel al cliente. Está pensada para una reunión de 
 
 ### Fotos y productos (4 min)
 1. "Las fotos igual: toco la foto, elijo una de la galería o subo una del celu." Subí una real si te deja.
-2. "Los productos: quiero agregar uno nuevo…" → modo Textos → "+ Agregar producto" → elegí foto → "…y ya aparece en el catálogo con su filtro."
+2. "Los productos: quiero agregar uno nuevo…" → **Editar → Productos** → **«Agregar producto»**, en la barra de filtros después de «Sin foto» → elegí foto → "…y ya aparece en el catálogo con su filtro."
 3. "Si tenés muchos productos, la página sola los ordena en páginas de a 6, con estas flechitas."
 4. "Para sacarlo: la ✕ sobre el producto, y confirmo."
+5. Mostrá **«Probar carrito»**: agregá un producto y cambiale la cantidad. "Esto prueba el pedido con el borrador, pero no toca el carrito de tus clientes."
 
 ### Seguridad = tranquilidad (3 min)
 > "¿Y si borro algo sin querer? Imposible perderlo:"
@@ -59,12 +60,12 @@ Usá estas frases — son las que justifican el trabajo:
 
 | Decile esto | Por qué importa |
 |---|---|
-| "**La página es tuya**: no depende de mí ni de ninguna plataforma con mensualidad" | Wix/Shopify cobran todos los meses; acá el hosting es gratis para siempre (GitHub Pages) |
+| "**La página es tuya**: no queda atada a una plataforma con mensualidad" | Wix/Shopify cobran todos los meses; acá el hosting y el dominio propio ya están activos y el código queda documentado para continuidad |
 | "**Vos editás todo sola**, sin esperarme ni pagar por cambios" | Cada cambio que un dev le cobraría, ella lo hace en 30 segundos |
 | "**Está hecha a medida** para tu marca: diseño, tipografías, colores, tu identidad" | No es una plantilla genérica que se ve igual que mil pet shops |
 | "**Rápida y segura**: auditamos la seguridad con pruebas reales, y carga en un segundo" | Es profesional de verdad: SEO técnico, accesibilidad, rendimiento |
 | "**Imposible perder contenido**: deshacer, copias, versiones e historial completo" | Su negocio no queda rehén de la memoria de nadie |
-| "**Lista para crecer**: si mañana querés tu dominio propio (`laboutiquecatydog.com.ar`), se conecta en un día" | Escalable sin rehacer nada |
+| "**Lista para crecer**: el dominio propio `laboutiquecatydog.com.ar` ya está activo y se administra sin rehacer el sitio" | Escalable sin rehacer nada |
 
 **Si pregunta por el precio:** el valor no es "una página" — es *la herramienta de venta que trabaja 24/7 + tu autonomía total + soporte de arranque + documentación + auditoría de seguridad*. Anotá tu número con tranquilidad: estás entregando un producto de nivel agencia.
 
@@ -82,13 +83,13 @@ Usá estas frases — son las que justifican el trabajo:
 > Ya está preparada para Google (título, descripción, datos de tu negocio, mapa). En estos días terminamos de tramitar el alta en Google para que te encuentren por "pet shop Salta" — y también te voy a dejar la guía para tu ficha de Google Maps, que es la que más te va a traer gente.
 
 **"¿Cuánto cuesta mantenerla?"**
-> Cero mensualidad. Solo tu internet. Si algún día querés tu dominio propio (.com.ar), eso lo pagás vos y cuesta lo que cuesta un dominio (~$5.000/año aprox.).
+> No hay mensualidad del sitio. El dominio propio `.com.ar` ya está activo; su renovación anual se paga en NIC Argentina y el resto de la operación no requiere suscripciones del cliente.
 
 **"¿Puedo darle acceso a mi socio/hija?"**
-> Sí — se agrega como colaborador del repositorio y entra con su propio usuario. Nunca compartas tu cuenta, así todo queda firmado con nombre.
+> Sí — se le entrega su propio usuario y contraseña del panel, sin compartir tu acceso. La cuenta que publica sigue protegida y cada cambio queda registrado en el historial.
 
 **"¿Y si me desaparecés vos?"**
-> Todo está en tu cuenta de GitHub con el código completo y su documentación. Cualquier desarrollador puede continuarla: es HTML, CSS y JavaScript estándar, sin tecnologías raras ni dependencias.
+> El código, la documentación y el historial están respaldados en la cuenta técnica de Estalingrado Corp. Cualquier desarrollador autorizado puede continuarla: es HTML, CSS y JavaScript estándar, sin tecnologías raras ni dependencias.
 
 ---
 
@@ -103,6 +104,6 @@ Usá estas frases — son las que justifican el trabajo:
 ## 6) Cierre de la reunión: próximos pasos
 
 1. "Te dejo el manual cortito y el informe de seguridad."
-2. "Esta semana termino el alta en Google (Search Console + tu ficha de Maps) y te confirmo."
+2. "Como próximo paso terminamos el alta en Google (Search Console + tu ficha de Maps) y te confirmo."
 3. "Probá el panel tranquila esta semana; cualquier duda me escribís — y si querés, te paso un video de 2 minutos con lo mismo que vimos hoy." *(ofrecelo, suma mucho en primera reunión)*
 4. Cobro/hit según cómo hayan acordado. 💰

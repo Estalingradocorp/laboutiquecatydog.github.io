@@ -36,7 +36,7 @@ La Empresa otorga al Cliente una **licencia de uso del software** del sitio web 
 
 4.2 El autor moral de la obra conserva el **derecho de paternidad**, que es inalienable (Ley 11.872 de Protección del Software) y le permite exigir la mención de su autoría.
 
-4.3 El aviso de licencia que acompaña al repositorio del proyecto se publica en el repositorio del Cliente como evidencia pública de la titularidad y del alcance de la licencia.
+4.3 El aviso de licencia que acompaña al repositorio del proyecto permanece publicado como evidencia pública de la titularidad y del alcance de la licencia.
 
 ## 5. Contenido, marca y materiales del Cliente
 
@@ -48,17 +48,17 @@ La Empresa otorga al Cliente una **licencia de uso del software** del sitio web 
 
 ## 6. Cuentas, dominio y accesos
 
-6.1 **Dominio:** `laboutiquecatydog.com.ar` (a registrar en NIC Argentina). Titular: [el Cliente / Estalingrado Corp, una vez inscripta en ARCA / el desarrollador, con compromiso de transferencia]. Administración técnica y resolución de nombres: a cargo de la Empresa.
+6.1 **Dominio:** `laboutiquecatydog.com.ar`, registrado en NIC Argentina. Titular: [el Cliente / Estalingrado Corp, una vez inscripta en ARCA / el desarrollador, con compromiso de transferencia]. Administración técnica y resolución de nombres: a cargo de la Empresa.
 
-6.2 **Cuentas técnicas:** la cuenta de GitHub `laboutiquecatydog`, la cuenta de Cloudflare donde vive el servicio de login y el correo `laboutiquecatydog@gmail.com` se crean y administran por la Empresa **para el proyecto del Cliente** y se consideran **activos del Cliente**, cuya custodia se entrega al término de la relación.
+6.2 **Cuentas técnicas:** la organización de GitHub `Estalingradocorp`, la cuenta de Cloudflare donde vive el servicio de login y el correo `laboutiquecatydog@gmail.com` se administran por la Empresa **para el proyecto del Cliente** y se consideran **activos del Cliente**, cuya custodia se entrega al término de la relación.
 
-6.3 **Acceso operativo:** el Cliente accede al panel de administración con su propia cuenta de GitHub, sin ver el código fuente ni las credenciales del servicio de login.
+6.3 **Acceso operativo:** el Cliente accede al panel de administración con el usuario y la contraseña administrados por la Empresa en el servicio de login del Worker, sin ver el código fuente ni los secretos que habilitan la publicación. Las credenciales del panel se entregan de forma individual y confidencial.
 
 6.4 **Renovación del dominio:** la renovación anual se realiza en NIC Argentina con el CUIT del titular. El Cliente la gestiona, o la Empresa la realiza a pedido del Cliente contra pago de los gastos.
 
 ## 7. Entregables
 
-7.1 Sitio web publicado en `https://laboutiquecatydog.github.io/` (o el dominio propio, una vez configurado).
+7.1 Sitio web publicado en `https://laboutiquecatydog.com.ar/`.
 
 7.2 Panel de administración visual en `/admin/editor.html` con documentación de uso.
 
@@ -158,7 +158,7 @@ Fecha: ____/____/________
 
 ## Anexo I — Alcance del Software
 
-Sitio web estático (HTML, CSS y JavaScript sin dependencias), panel de administración visual con publicación por API de GitHub, servicio de login (OAuth) y archivos de configuración. Repositorio: `laboutiquecatydog/laboutiquecatydog.github.io` (sitio) y `laboutiquecatydog/sveltia-cms-auth` (login). El código fuente **no** forma parte de la entrega al Cliente: se licencia.
+Sitio web estático (HTML, CSS y JavaScript sin dependencias), panel de administración visual con publicación por API de GitHub, servicio de login por usuario y contraseña validado en un Worker de Cloudflare y archivos de configuración. Repositorio del sitio: `Estalingradocorp/laboutiquecatydog.github.io`. El Worker de autenticación se administra como infraestructura de la Empresa y conserva sus secretos fuera del repositorio. El código fuente **no** forma parte de la entrega al Cliente: se licencia.
 
 ## Anexo II — Servicios de puesta en marcha y soporte
 

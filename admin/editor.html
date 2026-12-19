@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="editor.css?v=1cbf82d2" />
+  <link rel="stylesheet" href="editor.css?v=6195ef77" />
   <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
@@ -29,7 +29,7 @@
          del editor oculta esta vista cuando corresponde. -->
     <section id="vista-auth" class="vista vista-auth">
       <div class="auth-tarjeta">
-        <img class="auth-logo" src="../assets/img/logo.png" alt="Logotipo de La Boutique Cat &amp; Dog" />
+        <img class="auth-logo" src="../assets/img/logo-b00865.png" alt="Logotipo de La Boutique Cat &amp; Dog" />
         <h1>Panel de administración</h1>
         <p class="auth-sub">Editá las secciones y el contenido de la web, y publicá los cambios con tu usuario y contraseña.</p>
 
@@ -67,9 +67,9 @@
       <!-- Barra superior -->
       <header class="topbar">
         <div class="topbar-marca">
-          <img src="../assets/img/logo.png" alt="" aria-hidden="true" />
+          <img id="logo-panel" src="../assets/img/logo-b00865.png" alt="" aria-hidden="true" />
           <div class="topbar-nombre">
-            <strong>Panel visual</strong>
+            <strong>Administración</strong>
             <span>La Boutique Cat &amp; Dog</span>
           </div>
           <span id="chip-cambios" class="chip-cambios" hidden>Cambios sin publicar</span>
@@ -77,6 +77,9 @@
 
         <div class="topbar-acciones">
           <span id="estado-cuenta" class="estado-cuenta" hidden></span>
+
+          <!-- Herramientas: nada de esto cambia el contenido, solo mira o recupera. -->
+          <div class="topbar-grupo" role="group" aria-label="Herramientas del panel">
           <button id="boton-deshacer" class="btn-ty btn-top-ico" type="button" title="Deshacer (Ctrl+Z)" aria-label="Deshacer" disabled>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
           </button>
@@ -95,15 +98,25 @@
           <a id="boton-soporte" class="btn-ty btn-top-ico" href="https://wa.me/5493872133491?text=Hola%2C%20les%20escribo%20desde%20el%20panel%20de%20administraci%C3%B3n%3A%0A" target="_blank" rel="noopener" title="Soporte por WhatsApp" aria-label="Escribir a soporte por WhatsApp">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.5" y="13" width="4" height="7" rx="2"/><rect x="17.5" y="13" width="4" height="7" rx="2"/><path d="M19.5 20c-.8 1.6-2.3 2-4.5 2h-2"/></svg>
           </a>
+          </div>
+
+          <!-- Acciones: esto sí publica, descarta o cierra la sesión. -->
+          <div class="topbar-grupo" role="group" aria-label="Publicar y sesión">
+          <button id="boton-probar-carrito" class="btn-borde" type="button" title="Probar el carrito con los cambios del borrador">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L21 7H6"/></svg>
+            <span>Probar carrito</span>
+          </button>
           <button id="boton-publicar" class="btn-rojo" type="button" disabled>Publicar cambios</button>
           <button id="boton-descartar" class="btn-borde" type="button" disabled>Descartar</button>
           <button id="boton-salir" class="btn-ty" type="button" aria-label="Cerrar sesión">Salir</button>
+          </div>
         </div>
       </header>
 
       <!-- Pestañas -->
       <nav class="pestanas" aria-label="Secciones del panel">
         <button class="pestana is-activa" type="button" data-pestana="secciones">Secciones de la portada</button>
+        <button class="pestana" type="button" data-pestana="clientes">Clientes</button>
         <button class="pestana" type="button" data-pestana="sitio">Datos del local</button>
       </nav>
 
@@ -123,20 +136,20 @@
         <div class="panel-vista">
           <div class="vista-barra">
             <div class="vista-modos" role="tablist" aria-label="Modos del panel">
-              <button id="modo-vista" class="modo-btn is-activo" type="button">Vista previa</button>
-              <button id="modo-texto" class="modo-btn" type="button">Textos</button>
+              <button id="modo-vista" class="modo-btn is-activo" type="button" role="tab" aria-selected="true" aria-controls="vista-marco">Vista previa</button>
+              <button id="modo-texto" class="modo-btn" type="button" role="tab" aria-selected="false" aria-controls="form-seccion">Editar</button>
             </div>
             <button id="boton-recargar-vista" class="btn-borde btn-chico" type="button">Refrescar</button>
           </div>
-          <div class="vista-marco">
+          <div id="vista-marco" class="vista-marco" role="tabpanel" aria-labelledby="modo-vista">
             <iframe id="marco-vista" title="Vista previa del sitio publicado" loading="lazy"></iframe>
             <div id="vista-aviso" class="vista-aviso" hidden>
               <p><strong>La vista previa muestra la versión publicada.</strong></p>
               <p>Después de publicar los cambios, GitHub Pages los aplica en <strong>~1 minuto</strong>. Usá «Refrescar» para ver si ya están.</p>
             </div>
           </div>
-          <div id="form-seccion" class="editor-form" hidden>
-            <p class="form-vacio">Elegí una sección de la lista para editar sus textos.</p>
+          <div id="form-seccion" class="editor-form" role="tabpanel" aria-labelledby="modo-texto" hidden>
+            <p class="form-vacio">Elegí una sección de la lista para editarla.</p>
           </div>
         </div>
       </div>
@@ -149,7 +162,92 @@
         </div>
         <div id="form-datos" class="editor-form editor-form-datos"></div>
       </section>
+
+      <!-- Pestaña: clientes (clientes.json) -->
+      <section id="panel-clientes" class="panel-datos panel-clientes" hidden>
+        <div id="form-clientes" class="editor-form editor-form-datos"></div>
+      </section>
     </section>
+  </div>
+
+  <!-- ============ MODAL: EDITAR HISTORIA DE CLIENTE ============ -->
+  <!-- Cabecera fija, cuerpo que se desplaza y pie fijo: el pie dice siempre
+       si la historia se publica o qué falta para publicarla. -->
+  <div id="modal-cliente" class="modal modal-cliente" hidden role="dialog" aria-modal="true" aria-labelledby="cliente-form-titulo">
+    <div class="modal-caja modal-caja-cliente">
+      <div class="modal-cabecera modal-cabecera-cliente">
+        <div class="modal-cabecera-info">
+          <h2 id="cliente-form-titulo">Editar historia</h2>
+          <p class="modal-sub" id="cliente-form-sub">Historia de cliente</p>
+        </div>
+        <span class="cl-estado-chip" id="cliente-estado-chip">Se publica</span>
+        <button class="modal-cerrar boton-x" type="button" data-cliente-cerrar aria-label="Cerrar">&times;</button>
+      </div>
+      <div id="cliente-form-cuerpo" class="modal-cuerpo modal-cuerpo-cliente"></div>
+      <div class="cl-form-pie">
+        <p class="cl-form-aviso es-ok" role="status">
+          <span class="cl-form-aviso-texto">
+            <strong class="cl-form-aviso-titulo">Esta historia se va a publicar en la web.</strong>
+            <span class="cl-form-aviso-detalle">Sin pendientes.</span>
+          </span>
+        </p>
+        <button class="btn-rojo btn-chico" type="button" data-cliente-listo>Publicar historia</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: PRUEBA DEL CARRITO ============ -->
+  <!-- Simulador aislado: usa el borrador actual, pero no lee ni escribe
+       BQ_CARRITO ni comparte estado con el carrito del sitio público. -->
+  <div id="modal-carrito-prueba" class="modal modal-carrito-prueba" hidden role="dialog" aria-modal="true" aria-labelledby="modal-carrito-prueba-titulo">
+    <div class="modal-caja modal-caja-carrito-prueba">
+      <div class="modal-cabecera modal-cabecera-carrito-prueba">
+        <div class="modal-cabecera-info">
+          <div class="carrito-prueba-kicker"><span class="carrito-prueba-punto" aria-hidden="true"></span> Entorno de prueba</div>
+          <h2 id="modal-carrito-prueba-titulo">Probar el carrito</h2>
+          <p>Probá el pedido con los productos del borrador. Nada de esta prueba se guarda ni modifica el carrito de los visitantes.</p>
+        </div>
+        <button class="boton-x" type="button" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="carrito-prueba-layout">
+        <section class="carrito-prueba-catalogo" aria-labelledby="carrito-prueba-catalogo-titulo">
+          <div class="carrito-prueba-catalogo-cabecera">
+            <div>
+              <h3 id="carrito-prueba-catalogo-titulo">Productos del borrador</h3>
+              <p>Elegí un producto como lo haría el visitante.</p>
+            </div>
+            <span id="carrito-prueba-contador-catalogo" class="carrito-prueba-contador">0 productos</span>
+          </div>
+          <div id="carrito-prueba-productos" class="carrito-prueba-productos"></div>
+        </section>
+        <aside class="carrito-prueba-panel" aria-labelledby="carrito-prueba-panel-titulo">
+          <div class="carrito-prueba-panel-cabecera">
+            <div>
+              <h3 id="carrito-prueba-panel-titulo">Tu pedido de prueba</h3>
+              <p id="carrito-prueba-resumen" role="status" aria-live="polite">Todavía no agregaste productos</p>
+            </div>
+            <button id="carrito-prueba-vaciar" class="carrito-prueba-vaciar" type="button">Vaciar</button>
+          </div>
+          <div id="carrito-prueba-lista" class="carrito-prueba-lista" aria-live="polite"></div>
+          <div class="carrito-prueba-total">
+            <div>
+              <span>Total estimado</span>
+              <strong id="carrito-prueba-total" role="status" aria-live="polite">$0</strong>
+            </div>
+            <p id="carrito-prueba-total-nota" aria-live="polite" hidden></p>
+          </div>
+          <details class="carrito-prueba-mensaje">
+            <summary>Ver mensaje de WhatsApp</summary>
+            <pre id="carrito-prueba-texto-mensaje"></pre>
+          </details>
+          <div class="carrito-prueba-acciones">
+            <button id="carrito-prueba-copiar" class="btn-borde" type="button">Copiar pedido</button>
+            <button id="carrito-prueba-enviar" class="btn-rojo" type="button">Probar WhatsApp</button>
+          </div>
+          <p class="carrito-prueba-seguridad"><strong>Carrito aislado.</strong> Esta prueba vive solo en memoria y no usa la clave <code>BQ_CARRITO</code>.</p>
+        </aside>
+      </div>
+    </div>
   </div>
 
   <!-- ============ MODAL: AGREGAR SECCIÓN ============ -->
@@ -203,9 +301,10 @@
           <div class="recorte-controles">
             <label class="recorte-zoom-label" for="media-recorte-zoom">Zoom</label>
             <input id="media-recorte-zoom" type="range" min="25" max="400" value="100" />
-            <span class="recorte-ayuda">Arrastrá para encuadrar</span>
+            <span class="recorte-ayuda" id="media-recorte-ayuda">Arrastrá para encuadrar</span>
           </div>
           <div class="recorte-acciones">
+            <button id="media-recorte-completo" class="btn-borde" type="button" hidden>Usar el logo completo</button>
             <button id="media-recorte-cancelar" class="btn-borde" type="button">Cancelar</button>
             <button id="media-recorte-confirmar" class="btn-rojo" type="button">Recortar y subir</button>
           </div>
@@ -249,7 +348,7 @@
 
       <div class="ayuda-grid">
         <section class="ayuda-item">
-          <h3>Editar textos</h3>
+          <h3>Editar contenido</h3>
           <p>Tocá el texto en la vista previa (título, párrafos, botones, menú, pie) y escribí encima. <kbd>Enter</kbd> guarda, <kbd>Esc</kbd> deshace lo escrito.</p>
         </section>
         <section class="ayuda-item">
@@ -258,7 +357,7 @@
         </section>
         <section class="ayuda-item">
           <h3>Secciones y productos</h3>
-          <p>La lista de la izquierda ordena la página: arrastrala para reordenar, el ojo la oculta, «+ Agregar sección» suma una nueva. En el modo <strong>Textos</strong>, los productos se ven como íconos: tocá uno y se abre una ventana chica para editarlo (nombre, precio, fotos, WhatsApp). Desde la misma ventana lo movés con ↑ ↓ o lo quitás.</p>
+          <p>La lista de la izquierda ordena la página: arrastrala para reordenar, el ojo la oculta, «+ Agregar sección» suma una nueva. En el modo <strong>Editar</strong>, los productos se ven como fichas visuales: tocá una para editar sus datos, categorías y fotos. Desde la misma ventana lo movés con ↑ ↓ o lo quitás.</p>
         </section>
         <section class="ayuda-item">
           <h3>Publicar (o no)</h3>
@@ -283,7 +382,7 @@
         <h2 id="modal-copias-titulo">Copias de seguridad</h2>
         <button class="boton-x" type="button" aria-label="Cerrar">&times;</button>
       </div>
-      <p class="modal-texto">Copias locales del contenido (portada y datos del local), guardadas en este navegador. Antes de cada publicación se guarda una automáticamente. Restaurar carga la copia <strong>como borrador</strong> — igual que las versiones, no publica nada solo y se puede deshacer.</p>
+      <p class="modal-texto">Copias locales del contenido (portada, datos del local e historias de clientes), guardadas en este navegador. Antes de cada publicación se guarda una automáticamente. Restaurar carga la copia <strong>como borrador</strong> — igual que las versiones, no publica nada solo y se puede deshacer.</p>
       <div class="copias-acciones">
         <button id="copias-guardar" class="btn-borde" type="button">Guardar copia ahora</button>
         <label class="btn-borde copias-importar" for="copias-archivo">Subir copia desde archivo</label>
@@ -323,9 +422,13 @@
   <!-- ============ ZONA DE AVISOS (TOAST) ============ -->
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
-  <script src="editor-form.js?v=1cbf82d2"></script>
-  <script src="editor-inline.js?v=1cbf82d2"></script>
-  <script src="editor-media.js?v=1cbf82d2"></script>
-  <script src="editor.js?v=1cbf82d2"></script>
+  <script src="../js/precio.js?v=6195ef77"></script>
+  <script src="../js/carrito.js?v=6195ef77"></script>
+  <script src="editor-form.js?v=6195ef77"></script>
+  <script src="editor-inline.js?v=6195ef77"></script>
+  <script src="editor-media.js?v=6195ef77"></script>
+  <script src="editor-carrito.js?v=6195ef77"></script>
+  <script src="editor-clientes.js?v=6195ef77"></script>
+  <script src="editor.js?v=6195ef77"></script>
 </body>
 </html>

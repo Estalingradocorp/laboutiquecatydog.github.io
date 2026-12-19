@@ -4,16 +4,16 @@
       "tipo": "hero",
       "id": "inicio",
       "aria": "Bienvenida",
-      "eyebrow": "Boutique para mascotas",
-      "titulo": "Todo para **perros** y **gatos**, en un solo lugar",
+      "eyebrow": "Todo para ellos.",
+      "titulo": "Todo para perros y gatos, en un solo lugar",
       "texto": "Alimento, accesorios y productos de cuidado para acompañarlos todos los días. Una selección pensada para el bienestar de tu mascota, con atención cercana en nuestro local de Salta.",
       "botonPrincipal": {
         "texto": "Consultar por WhatsApp",
         "mensaje": "Hola, quisiera consultar por sus productos para mascotas"
       },
       "botonSecundario": {
-        "texto": "Ver categorías",
-        "enlace": "#categorias"
+        "texto": "Ver productos",
+        "enlace": "#productos"
       },
       "carruselAria": "Fotografías de La Boutique Cat & Dog",
       "slides": [
@@ -79,9 +79,9 @@
     {
       "tipo": "productos",
       "id": "productos",
-      "eyebrow": "Productos destacados",
-      "titulo": "Un vistazo a nuestra selección",
-      "intro": "Algunos de los productos que encontrás en el local. Escribinos por WhatsApp y te contamos qué hay disponible.",
+      "eyebrow": "Todos los productos",
+      "titulo": "Productos para tu mascota",
+      "intro": "Explorá todos los productos disponibles en el local. Escribinos por WhatsApp y te contamos qué hay disponible.",
       "mostrarFiltros": true,
       "ctaTexto": "Consultar disponibilidad",
       "productos": [
@@ -96,28 +96,18 @@
           "mensajeWhatsApp": "Hola, quisiera consultar por alimento y nutrición para mascotas",
           "fotos": [
             {
-              "foto": "assets/img/accesorios-1.jpg",
-              "alt": "Alimento y nutrición para perros y gatos",
-              "ancho": 900,
-              "alto": 415
-            },
-            {
-              "foto": "assets/img/alimento-2.jpg",
-              "alt": "Bolsas de alimento balanceado para perros Fawna",
-              "ancho": 675,
-              "alto": 900
-            },
-            {
-              "foto": "assets/img/camas-1.jpg",
-              "alt": "Alimento y nutrición para perros y gatos",
-              "ancho": 900,
-              "alto": 415
+              "foto": "assets/img/alimento-2-30da39-d1bdce.jpg",
+              "alt": "",
+              "ancho": 390,
+              "alto": 506
             }
           ],
           "categorias": [
             "alimentos"
           ],
-          "destacado": false
+          "destacado": false,
+          "id": "alimento-y-nutricion",
+          "presentacion": ""
         },
         {
           "titulo": "Camas y descanso",
@@ -133,13 +123,15 @@
               "foto": "assets/img/camas-1-42b6ca.jpg",
               "alt": "Cama fucsia para mascotas",
               "ancho": 900,
-              "alto": 674
+              "alto": 562
             }
           ],
           "categorias": [
             "descanso"
           ],
-          "destacado": false
+          "destacado": false,
+          "id": "camas-y-descanso",
+          "presentacion": ""
         },
         {
           "titulo": "Transporte",
@@ -166,7 +158,9 @@
           "categorias": [
             "transporte"
           ],
-          "destacado": false
+          "destacado": false,
+          "id": "transporte",
+          "presentacion": ""
         },
         {
           "titulo": "Accesorios y más",
@@ -188,7 +182,9 @@
           "categorias": [
             "accesorios"
           ],
-          "destacado": false
+          "destacado": false,
+          "id": "accesorios-y-mas",
+          "presentacion": ""
         },
         {
           "titulo": "Juguetes para ellos",
@@ -205,7 +201,9 @@
             }
           ],
           "categorias": [],
-          "destacado": false
+          "destacado": false,
+          "id": "juguetes-para-ellos",
+          "presentacion": ""
         },
         {
           "titulo": "Alimento Pedigree Cachorro Sano Crecimiento",
@@ -221,10 +219,12 @@
             {
               "foto": "assets/img/d-nq-np-2x-946176-mlu118221925922-102026-620f19.jpg",
               "alt": "",
-              "ancho": 827,
-              "alto": 619
+              "ancho": 410,
+              "alto": 594
             }
-          ]
+          ],
+          "id": "alimento-pedigree-cachorro-sano-crecimiento",
+          "presentacion": ""
         },
         {
           "titulo": "Cama Acolchada gris",
@@ -240,10 +240,12 @@
             {
               "foto": "assets/img/camas-2-a282b3-88cce4.jpg",
               "alt": "",
-              "ancho": 687,
-              "alto": 515
+              "ancho": 637,
+              "alto": 477
             }
-          ]
+          ],
+          "id": "cama-acolchada-gris",
+          "presentacion": ""
         }
       ],
       "buscador": true,
@@ -267,24 +269,17 @@
         {
           "id": "juguetes",
           "titulo": "Juguetes"
-        },
-        {
-          "id": "categoria-6",
-          "titulo": "paisaje prueba"
-        },
-        {
-          "id": "categoria-7",
-          "titulo": "Categoría de Prueba"
-        },
-        {
-          "id": "categoria-8",
-          "titulo": "Prueba 2"
-        },
-        {
-          "id": "categoria-9",
-          "titulo": "Prueba 3"
         }
       ]
+    },
+    {
+      "tipo": "clientes",
+      "id": "clientes",
+      "eyebrow": "Historias que nos mueven",
+      "titulo": "Nuestros clientes",
+      "intro": "Personas y mascotas que confiaron en nosotros.",
+      "ctaTexto": "Ver todas las historias",
+      "mostrar": true
     },
     {
       "tipo": "imagenTexto",

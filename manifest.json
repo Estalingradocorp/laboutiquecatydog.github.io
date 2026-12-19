@@ -10,7 +10,7 @@
   "theme_color": "#121212",
   "icons": [
     {
-      "src": "assets/img/logo.png",
+      "src": "assets/img/logo-b00865.png",
       "sizes": "300x300",
       "type": "image/png",
       "purpose": "any"
@@ -19,7 +19,7 @@
       "src": "assets/img/apple-touch-icon.png",
       "sizes": "180x180",
       "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any"
     }
   ]
 }

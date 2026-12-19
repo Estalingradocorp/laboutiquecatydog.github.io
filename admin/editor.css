@@ -150,7 +150,15 @@ a { color: var(--tinta); }
   padding: 40px 34px;
   text-align: center;
 }
-.auth-logo { width: 64px; height: 64px; object-fit: contain; margin: 0 auto 14px; }
+.auth-logo {
+  width: 64px; height: 64px; object-fit: cover; margin: 0 auto 14px;
+  /* Círculo: el mismo logo que se ve en el sitio. */
+  border-radius: 50%;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--blanco);
+  border: 1px solid var(--gris-200);
+}
 .auth-tarjeta h1 { font-size: 1.3rem; margin: 0 0 6px; }
 .auth-sub { color: var(--gris-600); margin: 0 0 24px; }
 .auth-tarjeta .btn-grande { width: 100%; }
@@ -201,7 +209,10 @@ a { color: var(--tinta); }
 /* Barra superior */
 .topbar {
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  height: 60px; padding: 0 18px;
+  /* min-height y no height: si a un ancho intermedio (1000-1100 px) no entra
+     todo, la barra crece a dos filas ordenadas en lugar de aplastar el texto
+     de «Modo local» y estirar los botones. */
+  min-height: 60px; padding: 4px 18px;
   background: var(--blanco);
   border-bottom: 1px solid var(--gris-150);
   flex: 0 0 auto;
@@ -209,7 +220,15 @@ a { color: var(--tinta); }
   z-index: 10;
 }
 .topbar-marca { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.topbar-marca img { width: 34px; height: 34px; object-fit: contain; }
+.topbar-marca img {
+  width: 34px; height: 34px; object-fit: cover;
+  /* Círculo como el logo del sitio: el panel muestra la marca real. */
+  border-radius: 50%;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--blanco);
+  border: 1px solid var(--gris-200);
+}
 .topbar-nombre { display: flex; flex-direction: column; line-height: 1.2; }
 .topbar-nombre strong { font-size: 0.95rem; }
 .topbar-nombre span { font-size: 0.74rem; color: var(--gris-600); letter-spacing: 0.06em; text-transform: uppercase; }
@@ -224,8 +243,20 @@ a { color: var(--tinta); }
 .chip-cambios::before {
   content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--acento);
 }
-.topbar-acciones { display: flex; align-items: center; gap: 10px; }
-.estado-cuenta { font-size: 0.8rem; color: var(--gris-600); margin-right: 4px; }
+/* Acciones: se envuelven si no entran (con min-height en la barra, crecer es
+   la salida ordenada). Nunca se aplasta un texto ni se estira un botón. */
+.topbar-acciones { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; }
+/* Los hijos pueden encogerse y envolverse: si un grupo se queda ancho, sus
+   botones bajan a otra línea dentro del grupo en lugar de desbordar. */
+.topbar-acciones > * { flex: 0 1 auto; min-width: 0; }
+/* Dos grupos: herramientas (mirar/recuperar) y acciones (publicar/descartar/salir).
+   El separador fino los distingue sin agregar ruido. */
+.topbar-grupo { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
+.topbar-grupo + .topbar-grupo { padding-left: 12px; border-left: 1px solid var(--gris-200); }
+.estado-cuenta {
+  font-size: 0.8rem; color: var(--gris-600); margin-right: 6px;
+  white-space: nowrap; max-width: none;
+}
 
 /* Pestañas: píldoras suaves (se leen mejor que una línea underline) */
 .pestanas {
@@ -469,6 +500,10 @@ a { color: var(--tinta); }
   outline: none; border-color: var(--acento);
   box-shadow: 0 0 0 3px rgba(192, 39, 45, 0.1);
 }
+.campo input:focus-visible, .campo textarea:focus-visible, .campo select:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
 .campo-pista { font-size: 0.73rem; color: var(--gris-600); margin: 4px 0 0; }
 .campo-pista.aviso-campo { color: var(--acento); }
 .campo-check { display: flex; align-items: flex-start; gap: 8px; font-size: 0.9rem; line-height: 1.4; padding: 4px 0; cursor: pointer; }
@@ -503,6 +538,239 @@ a { color: var(--tinta); }
   font-size: 0.9rem; color: var(--gris-700);
   background: var(--gris-100); border-radius: 8px; padding: 6px 10px; margin: 0;
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+/* ==========================================================================
+   Modernización del panel
+   --------------------------------------------------------------------------
+   Botones con forma de píldora, foco siempre visible, transiciones
+   suaves y los nuevos bloques (pedidos y agrupación del producto).
+   ========================================================================== */
+
+/* Foco visible en todos los controles (teclado y accesibilidad) */
+.btn-rojo:focus-visible,
+.btn-borde:focus-visible,
+.btn-ty:focus-visible,
+.btn-icono:focus-visible,
+.opcion-pildora:focus-within,
+.mini-btn:focus-visible,
+.opcion-todos:focus-visible,
+.lista-buscar:focus-visible,
+.fila-texto-input:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+/* Botones: forma redondeada y respuesta al pasar el mouse */
+.btn-rojo, .btn-borde, .btn-ty {
+  border-radius: 999px;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease,
+    box-shadow 0.18s ease, transform 0.18s ease;
+}
+.btn-rojo:hover:not(:disabled) { transform: translateY(-1px); }
+.btn-borde:hover:not(:disabled) {
+  background: var(--gris-100);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(18, 18, 18, 0.08);
+}
+.btn-rojo:active:not(:disabled),
+.btn-borde:active:not(:disabled),
+.btn-ty:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+
+.mini-btn {
+  border-radius: 999px;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+.mini-btn:active { transform: scale(0.92); }
+
+/* Campos: un poco más de aire y bordes más suaves */
+.campo input[type="text"], .campo input[type="number"], .campo textarea, .campo select {
+  border-radius: 14px;
+  padding: 10px 13px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+.campo textarea { line-height: 1.55; }
+
+/* --- Agrupación de los campos de un producto ---
+   Estilo plano y minimalista: separadores finos, títulos discretos y
+   columnas ordenadas. Sin tarjetas rectangulares apiladas ni sombras. */
+.form-grupo {
+  border: 0;
+  border-top: 1px solid var(--gris-200);
+  border-radius: 0;
+  background: transparent;
+  padding: 14px 0 2px;
+  margin: 0;
+  box-shadow: none;
+}
+.form-grupo-titulo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--gris-700);
+  margin: 0 0 11px;
+}
+.form-grupo-titulo::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--acento);
+}
+.form-grupo-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 12px;
+  align-items: start;
+}
+.form-grupo-campos > .campo {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+}
+.form-grupo-campos > .campo-medio { grid-column: span 1; }
+.form-grupo-campos > .lista-fotos { grid-column: 1 / -1; }
+/* El grupo ya da el título; el listado conserva solamente el contador. */
+.form-grupo-fotos .bloque-cabecera .lista-titulo { display: none; }
+/* Destinatarios y etiquetas conviven sin apilarse. */
+.form-grupo-organizacion .campo-producto-mascotas,
+.form-grupo-organizacion .campo-producto-categorias { grid-column: span 1; }
+.form-grupo-organizacion .campo-producto-destacado { grid-column: 1 / -1; }
+
+/* Identificador del producto: una línea compacta, no una tarjeta. */
+.campo-identificador {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 0 2px;
+  padding: 0 0 11px;
+  border-bottom: 1px solid var(--gris-150);
+}
+.campo-identificador-rotulo {
+  color: var(--gris-600);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+.campo-identificador-valor {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.72rem;
+  background: var(--gris-100);
+  border: 1px solid var(--gris-200);
+  border-radius: 999px;
+  padding: 3px 10px;
+  color: var(--gris-700);
+}
+.campo-identificador-nota {
+  margin-left: auto;
+  color: var(--gris-600);
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+
+/* --- Bloque «Mensaje general de pedidos» (Datos del local) ---
+   Los dos mensajes van lado a lado y la vista previa debajo, como una
+   conversación: se lee de arriba hacia abajo y no ocupa dos pantallas. */
+.bloque-pedidos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+  border: 1px solid var(--gris-200);
+  border-radius: 16px;
+  background: var(--blanco);
+  padding: 18px 20px 16px;
+  margin: 0 0 24px;
+  box-shadow: var(--sombra-suave);
+}
+.bloque-pedidos > .bloque-pedidos-cabecera { grid-column: 1 / -1; margin-bottom: 16px; }
+.bloque-titulo { font-size: 1rem; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+.bloque-titulo::before {
+  content: ""; display: inline-block; width: 7px; height: 7px;
+  margin-right: 9px; border-radius: 50%; background: var(--acento);
+  vertical-align: middle;
+}
+.bloque-sub {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  color: var(--gris-600);
+  line-height: 1.5;
+}
+/* Mensaje inicial (columna izquierda) */
+.bloque-pedidos > .campo-etiqueta:nth-of-type(1) { grid-column: 1; }
+.bloque-pedidos > .bloque-pedidos-area:nth-of-type(1) { grid-column: 1; }
+/* Mensaje de cierre (columna derecha) */
+.bloque-pedidos > .campo-etiqueta:nth-of-type(2) { grid-column: 2; grid-row: 2; }
+.bloque-pedidos > .bloque-pedidos-area:nth-of-type(2) { grid-column: 2; grid-row: 3; }
+/* La ayuda del cierre va debajo de su campo, no al final de todo. */
+.bloque-pedidos > .campo-pista:nth-of-type(1) { grid-column: 2; grid-row: 4; }
+.bloque-pedidos > .bloque-pedidos-previa-titulo { grid-column: 1 / -1; }
+.bloque-pedidos > .bloque-pedidos-previa-texto { grid-column: 1 / -1; }
+.bloque-pedidos > .campo-pista:nth-of-type(2) { grid-column: 1 / -1; }
+.bloque-pedidos-area {
+  width: 100%;
+  margin: 0 0 4px;
+  border: 1px solid var(--gris-300);
+  border-radius: 12px;
+  padding: 11px 13px;
+  font-family: var(--fuente);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--tinta);
+  background: var(--blanco);
+  resize: vertical;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.bloque-pedidos-area:focus {
+  outline: none;
+  border-color: var(--acento);
+  box-shadow: 0 0 0 3px rgba(192, 39, 45, 0.1);
+}
+.bloque-pedidos-previa-titulo {
+  font-size: 0.66rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.11em; color: var(--gris-600);
+  margin: 18px 0 9px;
+}
+.bloque-pedidos-previa-texto {
+  margin: 0;
+  padding: 15px 17px;
+  border: 1px solid var(--gris-200);
+  border-radius: 14px;
+  background: var(--gris-50);
+  color: var(--tinta);
+  font-family: var(--fuente);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+@media (max-width: 720px) {
+  .bloque-pedidos { grid-template-columns: minmax(0, 1fr); }
+  .bloque-pedidos > .campo-etiqueta:nth-of-type(2),
+  .bloque-pedidos > .bloque-pedidos-area:nth-of-type(2),
+  .bloque-pedidos > .campo-pista:nth-of-type(1) { grid-column: 1; grid-row: auto; }
+}
+
+/* Sin movimiento cuando el sistema lo pide */
+@media (prefers-reduced-motion: reduce) {
+  .btn-rojo, .btn-borde, .btn-ty, .mini-btn, .form-grupo,
+  .campo input, .campo textarea, .campo select {
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Campos cortos: lado a lado (precio + mascotas, por ejemplo) */
@@ -643,8 +911,337 @@ a { color: var(--tinta); }
   background: var(--gris-100); border-radius: 8px; padding: 8px 12px; margin: 4px 0 0;
 }
 
+/* --- «Datos del local»: misma vuelta estética que el resto del panel -------
+   Acotado a #form-datos a propósito: el modal de producto y el armador de
+   secciones tienen su propio estilo y ya están verificados. */
+.editor-form-datos { padding: 16px 20px 32px; }
+/* La regla de arriba compite con .editor-form-datos del shell: con #form-datos
+   (un id) gana siempre y no depende del orden del archivo. */
+#form-datos { padding: 16px 20px 32px; }
+/* Grupo: plano y respirando, sin sombra, con el título en punto + texto. */
+#form-datos .grupo {
+  /* Un fieldset no se encoge por defecto (su mínimo es el contenido más
+     ancho): sin esto, los campos se salen de la pantalla en celular. */
+  min-width: 0;
+  border: 1px solid var(--gris-150);
+  border-radius: 16px;
+  padding: 14px 18px 6px;
+  margin: 0 0 18px;
+  background: var(--blanco);
+  box-shadow: none;
+}
+#form-datos .grupo:hover { border-color: var(--gris-200); box-shadow: none; }
+#form-datos .grupo legend {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.66rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.11em; color: var(--gris-700); padding: 0 7px;
+}
+#form-datos .grupo legend::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--acento); flex: 0 0 auto;
+}
+/* Campos: etiqueta serena, borde suave, más altura para el dedo. */
+#form-datos .campo { margin: 0 0 16px; }
+#form-datos .campo-etiqueta {
+  font-size: 0.78rem; font-weight: 600; letter-spacing: 0.01em;
+  margin-bottom: 6px; color: var(--gris-700);
+}
+#form-datos .campo input[type="text"],
+#form-datos .campo input[type="number"],
+#form-datos .campo textarea,
+#form-datos .campo select {
+  border-color: var(--gris-200);
+  border-radius: 11px;
+  padding: 11px 13px;
+  font-size: 0.9rem;
+  background: var(--blanco);
+  min-height: 44px;
+}
+#form-datos .campo textarea { min-height: 0; }
+#form-datos .campo input:hover,
+#form-datos .campo textarea:hover,
+#form-datos .campo select:hover { border-color: var(--gris-300); }
+#form-datos .campo-pista { font-size: 0.72rem; color: var(--gris-600); margin: 6px 0 0; line-height: 1.45; }
+/* Listas (ítems del menú, por ejemplo): filas limpias, sin cajas grises. */
+#form-datos .lista-campo { margin: 0 0 18px; }
+#form-datos .lista-titulo {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.66rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.11em; color: var(--gris-700); margin: 14px 0 10px;
+}
+#form-datos .fila-texto {
+  padding: 5px 8px; border: 1px solid var(--gris-150); border-radius: 11px;
+  background: var(--blanco);
+}
+#form-datos .fila-texto:hover { border-color: var(--gris-200); }
+#form-datos .fila-texto-input { border-radius: 8px; padding: 7px 9px; min-height: 34px; }
+/* En pantallas chicas se recupera el borde: con el relleno de escritorio los
+   campos se salían 16 px a 320 px. */
+@media (max-width: 560px) {
+  #form-datos { padding-left: 12px; padding-right: 12px; }
+  #form-datos .grupo { padding-left: 12px; padding-right: 12px; }
+  #form-datos .campo { margin-bottom: 14px; }
+}
+
+/* --- Datos del local: bloques por tareas ---------------------------------
+   Cada bloque (marca, contacto, pedidos, redes, menú) es una tarjeta
+   limpia con su título y una línea de ayuda: nada de campos apilados
+   sin jerarquía. Lo que se toca de vez en cuando (pie, SEO, opciones
+   avanzadas) va plegado. */
+.bloque-datos {
+  border: 1px solid var(--gris-200);
+  border-radius: var(--radio-grande);
+  background: var(--blanco);
+  padding: 14px 16px 16px;
+  margin: 0 0 18px;
+}
+.bloque-datos-cabecera { margin-bottom: 12px; }
+.bloque-datos-cabecera .bloque-titulo { font-size: 0.95rem; }
+.bloque-datos-cabecera .bloque-sub { margin: 3px 0 0; font-size: 0.78rem; }
+.bloque-datos-cuerpo { min-width: 0; }
+/* Dos columnas para los campos cortos; los anchos ocupan la fila entera. */
+.bloque-datos-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 20px;
+}
+.bloque-datos-campos > .campo { margin: 0 0 12px; }
+.bloque-datos-campos > .dato-campo-ancho { grid-column: 1 / -1; }
+
+/* El logo: círculo real del sitio + vistas previas a los tamaños reales. */
+.marca-logo-panel {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  padding: 2px 0 12px;
+}
+.marca-logo-circulo {
+  width: 88px; height: 88px; flex: 0 0 auto;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--blanco);
+  border: 1px solid var(--gris-200);
+  box-shadow: var(--sombra-suave);
+}
+.marca-logo-imagen {
+  width: 100%; height: 100%;
+  /* El logo de la marca es cuadrado: llena el círculo sin cortes. */
+  object-fit: cover; display: block;
+}
+.marca-logo-datos {
+  display: flex; flex-direction: column; gap: 12px;
+  flex: 1 1 260px; min-width: 0;
+}
+.marca-logo-acciones { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.marca-logo-archivo {
+  font-size: 0.72rem; color: var(--gris-600);
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.marca-logo-previas { display: flex; align-items: center; gap: 18px; }
+.marca-logo-previa { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.marca-logo-mini {
+  border-radius: 50%; overflow: hidden;
+  background: var(--blanco); border: 1px solid var(--gris-200);
+}
+.marca-logo-previa-rot { font-size: 0.68rem; color: var(--gris-600); }
+.marca-logo-nota { margin: 0; width: 100%; }
+.marca-logo-nota.es-aviso { color: var(--acento-oscuro); }
+
+/* Redes: una fila por red, con el nombre fijo al lado de los campos. */
+.redes-filas { display: flex; flex-direction: column; gap: 8px; }
+.red-fila {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 0.8fr) minmax(0, 1.4fr);
+  gap: 10px;
+  align-items: center;
+}
+.red-fila .fila-texto-input {
+  width: 100%; box-sizing: border-box;
+  /* Fuera de una «fila» los campos llevan su propio borde: si no, el
+     enlace parece texto suelto y no se ve que se puede editar. */
+  border-color: var(--gris-200);
+  background: var(--blanco);
+}
+.red-fila .fila-texto-input:hover { border-color: var(--gris-300); }
+.red-nombre { font-size: 0.8rem; font-weight: 600; color: var(--gris-700); }
+
+/* Menú: una fila por ítem (rótulo + ancla). */
+.menu-filas { display: flex; flex-direction: column; gap: 8px; }
+.menu-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.menu-fila .fila-texto-input {
+  width: 100%; box-sizing: border-box;
+  border-color: var(--gris-200);
+  background: var(--blanco);
+  min-height: 36px;
+}
+.menu-fila .fila-texto-input:hover { border-color: var(--gris-300); }
+.menu-extra { grid-column: 1 / -1; }
+.menu-extra summary {
+  font-size: 0.72rem; color: var(--gris-600); cursor: pointer;
+}
+.menu-extra-cuerpo { padding-top: 6px; }
+
+/* Bloques plegables: pie de página, SEO, opciones avanzadas. */
+.bloque-plegable {
+  border: 1px solid var(--gris-200);
+  border-radius: var(--radio-grande);
+  background: var(--blanco);
+  margin: 0 0 18px;
+  overflow: hidden;
+}
+.bloque-plegable summary {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  cursor: pointer; list-style: none; user-select: none;
+  padding: 13px 16px;
+}
+.bloque-plegable summary::-webkit-details-marker { display: none; }
+.bloque-plegable summary::after {
+  content: "+"; margin-left: auto;
+  color: var(--gris-600); font-size: 1.05rem; line-height: 1;
+}
+.bloque-plegable[open] summary::after { content: "–"; }
+.bloque-plegable summary:hover { background: var(--gris-50); }
+.bloque-plegable-titulo { font-size: 0.95rem; font-weight: 650; letter-spacing: -0.01em; }
+.bloque-plegable-sub { font-size: 0.78rem; color: var(--gris-600); }
+.bloque-plegable-cuerpo {
+  padding: 14px 16px 4px;
+  border-top: 1px solid var(--gris-150);
+}
+/* Dentro de un bloque plegado el grupo no necesita otra caja. */
+#form-datos .bloque-plegable-cuerpo > .grupo {
+  border: 0; border-radius: 0; padding: 0 0 6px; margin: 0 0 8px;
+}
+#form-datos .bloque-plegable-cuerpo > .grupo legend { padding-left: 0; }
+/* El bloque de pedidos comparte el lenguaje de los demás bloques. */
+#form-datos .bloque-pedidos {
+  border-color: var(--gris-200);
+  border-radius: var(--radio-grande);
+  box-shadow: none;
+  padding: 14px 16px 16px;
+  margin: 0 0 18px;
+}
+#form-datos .bloque-pedidos-cabecera { margin-bottom: 12px; }
+#form-datos .bloque-pedidos .bloque-titulo { font-size: 0.95rem; }
+#form-datos .bloque-pedidos .bloque-sub { margin: 3px 0 0; font-size: 0.78rem; }
+
+@media (max-width: 720px) {
+  .bloque-datos-campos { grid-template-columns: minmax(0, 1fr); }
+  .red-fila { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .red-nombre { margin-top: 8px; }
+  .menu-fila { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
+
+/* --- Secciones de la portada: bloques por tarea --------------------------
+   Acotado a .es-seccion-moderna para no alterar el tablero de Productos. */
+.es-seccion-moderna .seccion-dos-columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.es-seccion-moderna .seccion-subgrupo { min-width: 0; }
+.es-seccion-moderna .seccion-subgrupo + .seccion-subgrupo {
+  border-left: 1px solid var(--gris-150);
+  padding-left: 20px;
+}
+.es-seccion-moderna .seccion-subgrupo-titulo {
+  margin: 0 0 10px;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--gris-700);
+}
+.es-seccion-moderna .seccion-subgrupo-campos {
+  grid-template-columns: minmax(0, 1fr);
+}
+.es-seccion-moderna .seccion-subgrupo .campo { margin-bottom: 10px; }
+.es-seccion-moderna .seccion-subgrupo .campo:last-child { margin-bottom: 0; }
+.es-seccion-moderna .seccion-nota {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.es-seccion-moderna .seccion-nota-texto {
+  margin: 0;
+  color: var(--gris-700);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+.es-seccion-moderna .seccion-nota .btn-borde { flex: 0 0 auto; }
+/* El bloque ya dice «Carrusel» o «Perros y gatos»: la lista conserva el
+   contador y sus acciones, pero no repite el título. */
+.es-seccion-moderna [data-lista-clave] { margin: 0; }
+.es-seccion-moderna [data-lista-clave] > .bloque-cabecera .lista-titulo { display: none; }
+.es-seccion-moderna [data-lista-clave] > .bloque-cabecera { margin-bottom: 10px; }
+.es-seccion-moderna .campo-imagen { margin-bottom: 14px; }
+.es-seccion-moderna .form-cuerpo-extra > .grupo-avanzado { margin-bottom: 0; }
+
+@media (max-width: 720px) {
+  .es-seccion-moderna .seccion-dos-columnas { grid-template-columns: minmax(0, 1fr); }
+  .es-seccion-moderna .seccion-subgrupo + .seccion-subgrupo {
+    border-left: 0;
+    border-top: 1px solid var(--gris-150);
+    padding-left: 0;
+    padding-top: 16px;
+  }
+  .es-seccion-moderna .seccion-nota { align-items: flex-start; flex-direction: column; }
+}
+
+/* --- Productos: los mismos bloques por tareas que el resto --------------
+   Las fichas y las etiquetas viven dentro de un bloque: sin tarjeta propia,
+   para no anidar un borde dentro de otro borde. El título lo pone la
+   cabecera del bloque; la lista conserva su contador y sus acciones. */
+.es-seccion-productos .bloque-datos-cuerpo > .lista-campo {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  box-shadow: none;
+}
+.es-seccion-productos .bloque-datos-cuerpo > .lista-campo > .bloque-cabecera {
+  margin-bottom: 0;
+}
+.es-seccion-productos .bloque-datos-cuerpo > .lista-campo > .bloque-cabecera .lista-titulo {
+  display: none;
+}
+/* Sin título visible, el contador y el botón «Ordenar» quedan a la derecha. */
+.es-seccion-productos .bloque-datos-cuerpo > .lista-campo > .bloque-cabecera > .bloque-contador,
+.es-seccion-productos .bloque-datos-cuerpo > .lista-campo > .bloque-cabecera > .bloque-cabecera-acciones {
+  margin-left: auto;
+}
+/* La ayuda ya está en la cabecera del bloque: no se dice dos veces. */
+.es-seccion-productos .bloque-datos-cuerpo > .lista-campo > .bloque-productos-descripcion,
+.es-seccion-productos .bloque-datos-cuerpo > .lista-campo > .bloque-categorias-descripcion {
+  display: none;
+}
+/* La barra de filtros rápidos y el buscador quedan juntos arriba de las
+   fichas, con el mismo aire que el resto del panel. */
+.es-seccion-productos .bloque-datos-cuerpo > .bloque-productos > .productos-filtros-rapidos {
+  margin-top: 2px;
+}
+
 /* Panel de datos del local */
 .panel-datos { flex: 1; min-height: 0; overflow-y: auto; background: var(--gris-50); display: flex; flex-direction: column; }
+/* Zona que envuelve el cuerpo (vista previa) y los paneles: así una pestaña
+   puede mostrar formulario ancho con la vista previa al costado. */
+.zona { flex: 1; min-height: 0; display: flex; }
+.zona > * { min-width: 0; }
+.zona > .cuerpo { flex: 1 1 auto; }
+/* «Datos del local»: el formulario manda, la vista previa lo acompaña.
+   Antes se partía la pantalla al medio y no se leía ninguno de los dos. */
+.zona.modo-sitio > #panel-datos { order: 1; flex: 1 1 auto; }
+.zona.modo-sitio > .cuerpo { order: 2; flex: 0 0 auto; width: 366px; border-left: 1px solid var(--gris-150); }
+@media (max-width: 1180px) {
+  .zona.modo-sitio { flex-direction: column; }
+  .zona.modo-sitio > .cuerpo { width: auto; flex: 0 0 auto; height: 42vh; border-left: 0; }
+}
 .datos-toolbar {
   padding: 14px 18px; background: var(--blanco); border-bottom: var(--linea);
   flex: 0 0 auto;
@@ -719,7 +1316,7 @@ a { color: var(--tinta); }
   outline: none; border-color: var(--acento);
   box-shadow: 0 0 0 3px rgba(192, 39, 45, 0.08);
 }
-.lista-buscar::placeholder { color: var(--gris-300); }
+.lista-buscar::placeholder { color: var(--gris-600); opacity: 1; }
 
 /* Header pegajoso: el título queda fijo mientras scrolleás el formulario */
 .form-encabezado {
@@ -781,7 +1378,11 @@ a { color: var(--tinta); }
 .recorte-ratio:hover { border-color: var(--gris-300); }
 .recorte-viewport {
   position: relative; width: 100%; max-width: 520px;
-  aspect-ratio: 4 / 3; max-height: 46vh;
+  /* El tamaño real lo calcula el editor (editor-media.js) para que el
+     lienzo sea EXACTOAMENTE de la proporción elegida: con `max-height`
+     el alto se limitaba sin ajustar el ancho y el 1:1 salía
+     rectangular (por eso el logo quedaba en 600×470). */
+  aspect-ratio: 4 / 3;
   margin: 0 auto; overflow: hidden;
   border-radius: 12px; border: 1px solid var(--gris-200);
   /* Fondo blanco: es lo que va a quedar alrededor de la foto en el
@@ -971,21 +1572,32 @@ input[type="search"]::-ms-clear { display: none; }
 .fila-pildora:hover .fila-pildora-acciones,
 .fila-pildora:focus-within .fila-pildora-acciones { opacity: 1; }
 .fila-pildora-acciones .mini-btn {
-  width: 20px; height: 20px; padding: 0;
-  border: 0; background: transparent; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; padding: 0;
+  border: 0; background: transparent; border-radius: 6px;
   font-size: 0.62rem; color: var(--gris-600, #6a655d);
 }
+.fila-pildora-acciones .mini-btn svg { width: 13px; height: 13px; display: block; }
 .fila-pildora-acciones .mini-btn:hover { background: var(--gris-100, #f5f2ed); color: var(--tinta); }
 .fila-pildora-acciones .mini-btn.is-peligro:hover { color: var(--acento); }
+@media (hover: none) {
+  .fila-pildora-acciones { opacity: 1; }
+  .fila-pildora-acciones .mini-btn {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--gris-200);
+  }
+}
 .lista-agregar-pildora {
   flex: 0 0 auto;
-  padding: 6px 14px;
+  min-height: 32px;
+  padding: 4px 12px;
   border: 1px dashed var(--gris-300, #d3cec4);
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
   color: var(--gris-600, #6a655d);
   font-family: var(--fuente);
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s;
 }
@@ -1061,16 +1673,17 @@ input[type="search"]::-ms-clear { display: none; }
 
 /* ---------------------- Ventana de edición del item --------------------- */
 .modal-caja-item {
-  width: min(520px, 100%);
-  max-height: min(88vh, 840px);
+  width: min(760px, 100%);
+  max-height: min(90vh, 900px);
   padding: 0; overflow: hidden;
   display: flex; flex-direction: column;
-  border-radius: 18px;
+  border: 1px solid var(--gris-200);
+  border-radius: 16px;
 }
 .modal-caja-item .modal-cabecera {
-  padding: 14px 16px 12px; margin: 0;
+  padding: 14px 18px 12px; margin: 0;
   border-bottom: 1px solid var(--gris-150);
-  background: linear-gradient(180deg, var(--blanco), var(--gris-50));
+  background: var(--blanco);
   flex: 0 0 auto;
 }
 .modal-cabecera-info { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
@@ -1087,6 +1700,22 @@ input[type="search"]::-ms-clear { display: none; }
 }
 .modal-item-cuerpo > .campo { grid-column: 1 / -1; margin-bottom: 12px; }
 .modal-item-cuerpo > .campo-medio { grid-column: span 1; }
+/* El producto usa un recorrido vertical plano; dentro de cada grupo sus
+   campos sí se ordenan en dos columnas. Así nada se superpone. */
+.modal-item-cuerpo.es-producto {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 13px 20px 18px;
+}
+.modal-item-cuerpo.es-producto > .campo {
+  grid-column: auto;
+  margin-bottom: 0;
+}
+.modal-item-cuerpo.es-producto > .form-grupo {
+  grid-column: auto;
+  width: 100%;
+}
 /* En media columna las pistas se parten en una palabra por línea: las
    limitamos a dos renglones para que no inflen la ventana. */
 .modal-item-cuerpo .campo-pista {
@@ -1099,7 +1728,7 @@ input[type="search"]::-ms-clear { display: none; }
 .modal-item-cuerpo > .grupo-avanzado { grid-column: 1 / -1; }
 .modal-pie {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 10px 16px; border-top: 1px solid var(--gris-150);
+  padding: 10px 18px; border-top: 1px solid var(--gris-150);
   background: var(--gris-50); flex: 0 0 auto;
 }
 .modal-item-acciones { display: flex; align-items: center; gap: 6px; }
@@ -1110,6 +1739,12 @@ input[type="search"]::-ms-clear { display: none; }
   display: flex; align-items: center; gap: 10px;
   padding: 8px; margin-bottom: 8px;
   border: 1px solid var(--gris-200); border-radius: 12px; background: var(--gris-50);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.foto-fila.is-quitando {
+  opacity: 0;
+  transform: translateX(-10px);
+  pointer-events: none;
 }
 .foto-thumb {
   width: 44px; height: 44px; flex: 0 0 auto;
@@ -1127,6 +1762,286 @@ input[type="search"]::-ms-clear { display: none; }
   border: 1px dashed var(--gris-300); border-radius: 12px; background: var(--blanco);
 }
 
+/* ======================= PESTAÑA «CLIENTES» =============================== */
+/* Historias de clientes y sus mascotas. El panel es propio (no es una
+   sección más de la portada): lista de historias + editor en un modal, con
+   la vista previa de /clientes/ al lado.
+
+   Criterio de diseño: minimalista y tecnológico. Nada de píldoras de colores
+   ni de bloques que parezcan un formulario administrativo genérico: el estado
+   se lee con un punto de color y texto pequeño; la jerarquía la dan el tamaño
+   de letra y el espacio en blanco, no los marcos. */
+.panel-clientes { background: var(--gris-50); }
+
+/* Barra del panel: queda siempre a la vista al bajar la lista. */
+.cl-panel-barra {
+  position: sticky; top: 0; z-index: 6;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+  margin: -14px -18px 22px; padding: 13px 18px;
+  background: var(--blanco); border-bottom: 1px solid var(--gris-150);
+}
+.cl-panel-marca { flex: 1 1 260px; min-width: 0; }
+.cl-panel-marca h2 { margin: 0; font-size: 1.05rem; font-weight: 650; letter-spacing: -0.01em; }
+.cl-panel-barra .lista-ayuda { margin: 2px 0 0; font-size: 0.78rem; color: var(--gris-600); }
+
+/* Secciones: título discreto + contenido, sin tarjeta. Las tarjetas son las
+   historias; así la jerarquía se lee de un vistazo. */
+.cl-seccion-texto { margin: 0 0 26px; }
+.cl-seccion-cabecera { margin-bottom: 14px; }
+.cl-seccion-titulo {
+  margin: 0 0 3px; font-size: 0.66rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.12em; color: var(--gris-700);
+}
+.cl-seccion-cabecera .cl-panel-ayuda { margin: 0; }
+
+.cl-panel-bloque-cab {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px;
+  margin-bottom: 6px;
+}
+.cl-panel-resumen { margin: 0; font-size: 0.8rem; color: var(--gris-600); font-variant-numeric: tabular-nums; }
+.cl-panel-ayuda { margin: 0 0 12px; font-size: 0.79rem; color: var(--gris-600); line-height: 1.5; }
+.cl-panel-ayuda:last-child { margin-bottom: 0; }
+
+/* Texto de la página: tres campos en una fila. La pista va como marcador
+   dentro del campo: una línea menos de texto pequeño por campo. */
+.cl-texto-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.5fr);
+  gap: 0 14px; align-items: start;
+}
+.cl-texto-grid > .campo { margin: 0; min-width: 0; }
+.cl-texto-grid .campo-etiqueta { color: var(--gris-700); }
+.cl-texto-grid .campo-pista { display: none; }
+
+/* Lista de historias: una fila por historia, como la trayectoria. */
+.cl-tarjetas { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.cl-tarjeta {
+  display: flex; align-items: center; gap: 16px;
+  padding: 11px 16px 11px 11px;
+  border: 1px solid var(--gris-150); border-radius: 14px; background: var(--blanco);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.cl-tarjeta:hover { border-color: var(--gris-300); box-shadow: var(--sombra-chica); }
+/* La ficha recién creada se marca un instante para que se vea dónde quedó. */
+.cl-tarjeta.es-nueva {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 3px rgba(192, 39, 45, 0.1);
+}
+.cl-tarjeta-miniatura {
+  position: relative; flex: 0 0 auto; overflow: hidden;
+  width: 60px; aspect-ratio: 4 / 5; border-radius: 9px; background: var(--gris-100);
+}
+.cl-tarjeta-miniatura img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cl-tarjeta-sinfoto {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 0.66rem; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--gris-600); background: var(--gris-50);
+  border: 1px dashed var(--gris-300); border-radius: 10px;
+}
+.cl-tarjeta-cuerpo { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.cl-tarjeta-nombre { margin: 0; font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; color: var(--negro); }
+/* Mascota, tipo y fecha en una sola línea. */
+.cl-tarjeta-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; margin: 0; }
+.cl-tarjeta-sub { font-size: 0.79rem; color: var(--gris-600); }
+.cl-tarjeta-fecha { font-size: 0.74rem; color: var(--gris-600); font-variant-numeric: tabular-nums; }
+.cl-tarjeta-fecha::before { content: "·"; margin-right: 8px; color: var(--gris-300); }
+.cl-tarjeta-problemas {
+  margin: 4px 0 0; padding: 0; list-style: none;
+  font-size: 0.73rem; line-height: 1.5; color: var(--acento);
+}
+.cl-tarjeta-problemas li { display: block; }
+
+/* Columna lateral: estado arriba, acciones abajo. */
+.cl-tarjeta-lateral {
+  flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+}
+.cl-tarjeta-insignias { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: flex-end; }
+.cl-tarjeta-acciones { display: flex; flex-wrap: wrap; gap: 2px; justify-content: flex-end; }
+
+/* Insignias: un punto de color y texto chico. Antes eran tres píldoras de
+   colores por ficha y parecían un semáforo. */
+.cl-insignia {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.65rem; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 0; border: 0; border-radius: 0; background: none;
+  color: var(--gris-600); white-space: nowrap;
+}
+.cl-insignia::before {
+  content: ""; width: 6px; height: 6px; flex: 0 0 auto;
+  border-radius: 50%; background: var(--gris-300);
+}
+.cl-insignia.es-estado::before { background: #b9a06a; }
+.cl-insignia.es-publicada::before { background: #326f50; }
+.cl-insignia.es-consentimiento::before { background: #326f50; }
+.cl-insignia.es-destacada::before { background: #b9a06a; }
+.cl-insignia.es-alerta { color: var(--acento); }
+.cl-insignia.es-alerta::before { background: var(--acento); }
+
+/* --------------------------- Vista previa --------------------------------- */
+/* Cuerpo del panel en dos mitades parejas: la lista y la vista previa.
+   Antes la lista se estiraba a lo ancho y la previa quedaba angosta y
+   arrinconada en un costado; ahora son dos paneles de verdad. */
+.cl-panel-columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.cl-panel-columna { min-width: 0; }
+/* La vista previa acompaña al bajar la lista de historias. */
+.cl-panel-columna-previa { position: sticky; top: 82px; }
+.cl-previo {
+  overflow: hidden;
+  border: 1px solid var(--gris-200); border-radius: 16px; background: var(--blanco);
+  box-shadow: var(--sombra-suave);
+}
+.cl-previo-titulo { margin: 0; padding: 14px 16px 0; font-size: 0.85rem; font-weight: 650; }
+.cl-previo-nota { margin: 2px 0 12px; padding: 0 16px; font-size: 0.72rem; color: var(--gris-600); }
+.cl-previo-marco {
+  display: block; width: 100%; height: 52vh; min-height: 380px;
+  border: 0; border-top: 1px solid var(--gris-150);
+  background: var(--blanco);
+}
+
+/* --------------------------- Editor de una historia ---------------------- */
+.modal-cliente { z-index: 60; }
+.modal-caja-cliente {
+  width: min(880px, 100%); max-width: 880px;
+  max-height: min(90vh, 900px);
+  padding: 0; overflow: hidden;
+  display: flex; flex-direction: column;
+  border: 1px solid var(--gris-200); border-radius: 16px;
+}
+.modal-cabecera-cliente {
+  padding: 13px 18px 12px; margin: 0;
+  border-bottom: 1px solid var(--gris-150); background: var(--blanco);
+  flex: 0 0 auto;
+}
+.modal-cabecera-cliente .modal-cabecera-info { flex: 1 1 auto; min-width: 0; }
+.cl-estado-chip {
+  flex: 0 0 auto; margin: 0 2px;
+  font-size: 0.65rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+  background: var(--gris-100); color: var(--gris-700); border: 1px solid var(--gris-200);
+}
+.cl-estado-chip.es-ok { background: #eef4f1; color: #326f50; border-color: #cfe3d8; }
+.cl-estado-chip.es-alerta { background: #fbecec; color: var(--acento); border-color: #f0c4c5; }
+
+.modal-cuerpo-cliente {
+  flex: 1 1 auto; overflow-y: auto;
+  display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+  gap: 0 24px; align-items: start; align-content: start;
+  padding: 18px 20px 22px;
+}
+.cl-form-columna { display: flex; flex-direction: column; min-width: 0; }
+
+.cl-form-bloque { padding: 0 0 16px; margin: 0 0 16px; border-bottom: 1px solid var(--gris-150); }
+.cl-form-bloque:last-child { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
+.cl-form-bloque-cab { margin-bottom: 12px; }
+.cl-form-titulo { margin: 0 0 3px; font-size: 0.92rem; font-weight: 650; }
+.cl-form-bloque-cab .cl-panel-ayuda { margin: 0; }
+
+/* Lo secundario, plegado: al abrir la ventana sólo se ve lo que hace falta
+   para publicar (foto, quién es, permiso). */
+.cl-mas-opciones {
+  margin: 0 0 16px;
+  border: 1px solid var(--gris-200); border-radius: 12px;
+  background: var(--gris-50);
+}
+.cl-mas-opciones > summary {
+  cursor: pointer; padding: 11px 14px;
+  font-size: 0.8rem; font-weight: 600; color: var(--gris-700);
+  list-style: none; user-select: none;
+}
+.cl-mas-opciones > summary::after {
+  content: "+"; float: right; font-size: 1.05rem; font-weight: 400; color: var(--gris-600);
+}
+.cl-mas-opciones[open] > summary::after { content: "–"; }
+.cl-mas-opciones > summary::-webkit-details-marker { display: none; }
+.cl-mas-opciones > summary:hover { color: var(--negro); }
+.cl-mas-interior { padding: 0 14px 4px; }
+.cl-mas-interior > .cl-form-bloque:first-child { border-top: 1px solid var(--gris-150); }
+
+/* Campos en dos columnas dentro de un bloque. */
+.cl-campos-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cl-campos-grid > .campo { margin: 0; min-width: 0; }
+
+/* Foto y texto alternativo: la foto y su descripción van juntas. */
+.cl-foto-panel { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 14px; align-items: start; }
+.cl-foto-columna { min-width: 0; }
+.cl-form-previa { display: flex; flex-direction: column; gap: 8px; }
+.cl-form-previa img {
+  width: 168px; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px;
+  border: 1px solid var(--gris-200); background: var(--gris-100);
+}
+.cl-form-sinfoto {
+  width: 168px; aspect-ratio: 4 / 5; display: flex; align-items: center; justify-content: center;
+  border-radius: 12px; border: 1px dashed var(--gris-300); background: var(--gris-50);
+  font-size: 0.76rem; color: var(--gris-600); text-align: center;
+}
+.cl-form-foto-acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Sub-bloques del bloque de publicación. */
+.cl-sub-bloque {
+  margin-top: 14px; padding: 11px 13px 12px;
+  border: 1px solid var(--gris-200); border-radius: 12px; background: var(--gris-50);
+}
+.cl-sub-titulo {
+  margin: 0 0 7px; font-size: 0.63rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.09em; color: var(--gris-600);
+}
+.cl-sub-bloque .cl-campos-grid { margin-top: 10px; }
+
+.cl-check {
+  display: flex; align-items: flex-start; gap: 9px; cursor: pointer;
+  font-size: 0.85rem; line-height: 1.4; padding: 3px 0;
+}
+.cl-check input { width: 16px; height: 16px; margin-top: 2px; flex: 0 0 auto; accent-color: var(--acento); }
+.cl-check-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cl-check-texto strong { font-weight: 600; color: var(--negro); }
+.cl-check-detalle { font-size: 0.73rem; color: var(--gris-600); }
+
+.cl-productos-caja { display: flex; flex-wrap: wrap; gap: 7px; }
+.cl-producto-chip {
+  border: 1px solid var(--gris-200); background: var(--blanco); color: var(--gris-700);
+  border-radius: 999px; padding: 6px 13px; font-size: 0.8rem; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.cl-producto-chip:hover { border-color: var(--gris-300); }
+.cl-producto-chip.is-activo {
+  background: var(--negro); border-color: var(--negro); color: var(--blanco);
+}
+
+/* Pie del editor: siempre visible, con el estado de publicación en vivo. */
+.cl-form-pie {
+  flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 10px 18px; border-top: 1px solid var(--gris-150); background: var(--gris-50);
+}
+.cl-form-aviso {
+  margin: 0; display: flex; align-items: flex-start; gap: 9px;
+  font-size: 0.82rem; line-height: 1.4; min-width: 0;
+}
+.cl-form-aviso::before {
+  content: ""; width: 8px; height: 8px; margin-top: 5px; flex: 0 0 auto;
+  border-radius: 50%; background: currentColor;
+}
+.cl-form-aviso-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cl-form-aviso-titulo { font-weight: 600; }
+.cl-form-aviso-detalle { font-size: 0.75rem; opacity: 0.85; }
+.cl-form-aviso.es-alerta { color: var(--acento); }
+.cl-form-aviso.es-ok { color: #326f50; }
+
+/* Acción destructiva discreta (no un botón rojo: no es una acción principal). */
+.btn-ty.is-peligro { color: var(--acento); }
+.btn-ty.is-peligro:hover { background: #fbecec; }
+.campo-input { width: 100%; }
+
+/* Acción destructiva discreta (no un botón rojo: no es una acción principal). */
+.btn-ty.is-peligro { color: var(--acento); }
+.btn-ty.is-peligro:hover { background: #fbecec; }
+.campo-input { width: 100%; }
+
 /* --------------------------- Responsive --------------------------------- */
 @media (max-width: 960px) {
   .cuerpo { flex-direction: column; overflow-y: auto; }
@@ -1137,6 +2052,41 @@ input[type="search"]::-ms-clear { display: none; }
   .topbar-acciones { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
   .estado-cuenta { display: none; }
   .chip-cambios { margin-left: 0; }
+}
+/* La pestaña Clientes se adapta por pasos: primero se apila el editor,
+   después se achican las filas de la lista. */
+@media (max-width: 900px) {
+  .modal-cuerpo-cliente { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .cl-form-columna + .cl-form-columna { margin-top: 4px; }
+  .cl-texto-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .cl-texto-grid > .campo:last-child { grid-column: 1 / -1; }
+}
+/* En anchos en que la vista previa quedaría angosta, baja debajo del editor. */
+@media (max-width: 1180px) {
+  .cl-panel-columnas { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .cl-panel-columna-previa { position: static; }
+  .cl-previo-marco { height: 58vh; min-height: 360px; }
+}
+@media (max-width: 720px) {
+  .cl-foto-panel { grid-template-columns: 126px minmax(0, 1fr); gap: 12px; }
+  .cl-form-previa img, .cl-form-sinfoto { width: 126px; max-width: 126px; }
+  .cl-tarjeta { flex-wrap: wrap; align-items: flex-start; }
+  .cl-tarjeta-lateral {
+    flex: 1 1 100%; align-items: flex-start; gap: 8px;
+    padding-top: 9px; border-top: 1px solid var(--gris-150);
+  }
+  .cl-tarjeta-insignias, .cl-tarjeta-acciones { justify-content: flex-start; }
+}
+@media (max-width: 620px) {
+  .cl-foto-panel { grid-template-columns: minmax(0, 1fr); }
+  .cl-form-previa img, .cl-form-sinfoto { width: 100%; max-width: 240px; }
+}
+@media (max-width: 560px) {
+  .cl-texto-grid { grid-template-columns: minmax(0, 1fr); }
+  .cl-texto-grid > .campo:last-child { grid-column: auto; }
+  .cl-campos-grid { grid-template-columns: minmax(0, 1fr); }
+  .cl-form-pie { flex-wrap: wrap; gap: 8px; }
+  .cl-form-pie .btn-rojo { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -1166,4 +2116,842 @@ input[type="search"]::-ms-clear { display: none; }
 #media-subir:focus-within .media-drop {
   border-color: var(--acento);
   color: var(--acento);
+}
+
+/* ==========================================================================
+   CATÁLOGO: TABLERO DE PRODUCTOS Y ETIQUETAS
+   --------------------------------------------------------------------------
+   La sección «Productos» usa un diseño propio: resumen, ajustes, etiquetas
+   y fichas visuales. Nada de esta capa modifica el JSON; solo presenta y
+   conecta los controles con el motor general de formularios.
+   ========================================================================== */
+/* El resumen del catálogo es un bloque como los demás (la tarjeta la pone
+   .bloque-datos): aquí sólo se acomoda la línea de indicadores. */
+.panel-productos { padding-bottom: 14px; }
+/* Los indicadores son una línea de datos, no cinco tarjetas de colores: el
+   número y su etiqueta se leen de corrido y la jerarquía la dan el peso y el
+   espacio. Se conservan las clases .es-* y el orden de los nodos porque el JS
+   los usa para actualizar los valores en vivo. */
+.productos-indicadores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.producto-indicador {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+.producto-indicador strong {
+  font-size: 1rem;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--tinta);
+}
+.producto-indicador span {
+  color: var(--gris-600);
+  font-size: 0.74rem;
+  line-height: 1.2;
+}
+
+/* Ajustes del catálogo: viven dentro del bloque «Filtros y búsqueda», así
+   que la tarjeta y su cabecera las pone el bloque común. */
+.catalogo-ajustes-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 20px;
+  align-items: center;
+}
+/* Los interruptores son controles en línea, no tarjetas: sin borde ni fondo
+   propio. El bloque se lee como dos opciones y un campo, no como tres cajas. */
+.catalogo-ajustes-campos .catalogo-toggle {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  margin: 0;
+  padding: 0;
+}
+.catalogo-ajustes-campos .catalogo-toggle .campo-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  font-weight: 500;
+}
+.catalogo-ajustes-campos .catalogo-cta { grid-column: 1 / -1; margin: 0; max-width: 460px; }
+.catalogo-ajustes-campos .catalogo-cta .campo-etiqueta { margin-bottom: 5px; }
+
+/* Etiquetas administrables: viven dentro del bloque «Etiquetas del
+   catálogo», así que la tarjeta y su cabecera las pone el bloque común. */
+.lista-categorias .bloque-cabecera { align-items: center; }
+.lista-categorias .lista-titulo {
+  margin: 0;
+  color: var(--tinta);
+  font-size: 0.95rem;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+.bloque-categorias-descripcion {
+  margin: 3px 0 12px;
+  color: var(--gris-600);
+  font-size: 0.78rem;
+}
+/* Cada etiqueta es un chip compacto: nombre editable, uso como número gris y
+   acciones al pasar el mouse. Sin badge gris adentro ni fondo propio, que era
+   lo que las estiraba hasta ~350 px y dejaba sólo tres por fila. */
+.lista-categorias .lista-texto-pildoras { gap: 7px; }
+.lista-categorias .fila-pildora {
+  min-height: 32px;
+  gap: 6px;
+  padding: 3px 5px 3px 10px;
+  border-color: var(--gris-200);
+  border-radius: 8px;
+  background: var(--blanco);
+}
+.categoria-uso {
+  flex: 0 0 auto;
+  min-width: 1ch;
+  padding: 0;
+  background: transparent;
+  color: var(--gris-600);
+  font-size: 0.72rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+/* El botón de quitar vive en el flujo del chip, no encima del texto: al
+   editar el nombre no queda ni un carácter tapado. Aparece al pasar el mouse
+   o al enfocar (y siempre en táctil). */
+.lista-categorias .fila-pildora { min-width: 92px; }
+.lista-categorias .fila-pildora-acciones {
+  position: static;
+  margin-left: 0;
+  padding-left: 0;
+  background: transparent;
+}
+.lista-categorias .fila-pildora-acciones .mini-btn:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+}
+
+/* Botón «Ordenar» y su menú de criterios */
+.bloque-cabecera-acciones {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ordenar-menu { position: relative; }
+.ordenar-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--gris-200);
+  border-radius: 8px;
+  background: var(--blanco);
+  color: var(--gris-700);
+  font-family: var(--fuente);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.ordenar-boton:hover { border-color: var(--gris-300, #d3cec4); color: var(--tinta); }
+.ordenar-boton:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.ordenar-boton svg {
+  width: 12px;
+  height: 12px;
+  opacity: 0.7;
+  transition: transform 0.15s;
+}
+.ordenar-menu.es-abierto .ordenar-boton svg { transform: rotate(180deg); }
+.ordenar-lista {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 224px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--gris-200);
+  border-radius: 10px;
+  background: var(--blanco);
+  box-shadow: 0 8px 24px rgba(18, 18, 18, 0.12);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s;
+}
+.ordenar-menu.es-abierto .ordenar-lista {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+/* Si no hay lugar abajo (el formulario es un panel con scroll), el menú se
+   abre hacia arriba para no quedar cortado. */
+.ordenar-menu.es-arriba .ordenar-lista {
+  top: auto;
+  bottom: calc(100% + 6px);
+  transform: translateY(4px);
+}
+.ordenar-menu.es-arriba.es-abierto .ordenar-lista { transform: none; }
+.ordenar-opcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--tinta);
+  font-family: var(--fuente);
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+.ordenar-opcion:hover { background: var(--gris-100, #f5f2ed); }
+.ordenar-opcion:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
+.ordenar-opcion[aria-current="true"] { color: var(--acento); font-weight: 600; }
+.ordenar-opcion .tick { width: 13px; height: 13px; flex: 0 0 auto; opacity: 0; }
+.ordenar-opcion[aria-current="true"] .tick { opacity: 1; }
+
+/* Filtros rápidos dentro del bloque de productos */
+.productos-filtros-rapidos {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 10px;
+  margin: 0 0 13px;
+}
+.productos-filtros-grupo {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+}
+.productos-filtro {
+  border: 1px solid var(--gris-200);
+  border-radius: 999px;
+  background: var(--gris-50);
+  color: var(--gris-700);
+  padding: 6px 10px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease,
+    transform 0.16s ease, box-shadow 0.16s ease;
+}
+.productos-filtro:hover {
+  color: var(--negro);
+  border-color: var(--gris-300);
+  background: var(--blanco);
+  transform: translateY(-1px);
+}
+.productos-filtro.is-activo {
+  color: var(--blanco);
+  background: var(--negro);
+  border-color: var(--negro);
+  box-shadow: 0 5px 13px rgba(18, 18, 18, 0.16);
+}
+.productos-filtro:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+/* Acción principal del tablero: verde sobrio, sin brillo fluorescente.
+   Vive al final de la barra de filtros, en el extremo opuesto a «Sin foto».
+   44 px de alto: el mínimo cómodo para el dedo en celular y en tablet. */
+.productos-agregar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 10px 16px;
+  border: 1px solid #2d6749;
+  border-radius: 999px;
+  background: #326f50;
+  color: var(--blanco);
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(46, 105, 73, 0.14);
+  transition: background 0.16s ease, border-color 0.16s ease,
+    transform 0.16s ease, box-shadow 0.16s ease;
+}
+.productos-agregar::before {
+  content: "+";
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1;
+}
+.productos-agregar:hover {
+  background: #285f45;
+  border-color: #285f45;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(46, 105, 73, 0.18);
+}
+.productos-agregar:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(46, 105, 73, 0.12);
+}
+.productos-agregar:focus-visible {
+  outline: 3px solid #9bc4a7;
+  outline-offset: 2px;
+}
+
+/* Fichas visuales del catálogo */
+.bloque-productos.es-visual {
+  padding: 18px;
+  border-color: var(--gris-300);
+}
+.bloque-productos.es-visual .bloque-cabecera { align-items: center; }
+.bloque-productos.es-visual .lista-titulo {
+  margin: 0;
+  color: var(--tinta);
+  font-size: 0.96rem;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+.bloque-productos-descripcion {
+  margin: 4px 0 14px;
+  color: var(--gris-600);
+  font-size: 0.78rem;
+}
+.bloque-productos.es-visual .prod-tira {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+.bloque-productos.es-visual .prod-tile {
+  align-items: stretch;
+  gap: 8px;
+  min-height: 0;
+  padding: 10px;
+  border-radius: 17px;
+  background: var(--blanco);
+  text-align: left;
+  box-shadow: 0 1px 4px rgba(18, 18, 18, 0.035);
+}
+.bloque-productos.es-visual .prod-tile:hover {
+  border-color: var(--gris-300);
+  box-shadow: 0 13px 28px rgba(18, 18, 18, 0.12);
+}
+.bloque-productos.es-visual .prod-tile-thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  background: var(--gris-100);
+}
+.bloque-productos.es-visual .prod-tile-thumb img { object-fit: cover; }
+.bloque-productos.es-visual .prod-tile-nombre {
+  min-height: 2.5em;
+  font-size: 0.86rem;
+  line-height: 1.25;
+}
+.prod-tile-precio {
+  display: block;
+  width: fit-content;
+  color: var(--negro);
+  font-size: 0.84rem;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.prod-tile-precio.es-parcial {
+  color: #8a6100;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+.prod-tile-insignias {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 20px;
+}
+.prod-insignia {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.61rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.prod-insignia.es-destacado {
+  color: var(--acento);
+  background: #fbecec;
+  border: 1px solid #f0c4c5;
+}
+.prod-insignia.es-categoria {
+  color: var(--gris-700);
+  background: var(--gris-100);
+  border: 1px solid var(--gris-200);
+}
+.prod-insignia.es-mas {
+  color: var(--gris-600);
+  background: var(--gris-50);
+  border: 1px solid var(--gris-200);
+}
+.prod-tile-meta.es-oculta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ==========================================================================
+   SIMULADOR DE CARRITO DEL PANEL
+   --------------------------------------------------------------------------
+   Ventana independiente del sitio público. No comparte estado con el
+   iframe y no toca localStorage, sessionStorage ni BQ_CARRITO.
+   ========================================================================== */
+.modal-carrito-prueba { z-index: 140; }
+.modal-caja-carrito-prueba {
+  width: min(1120px, 100%);
+  max-height: min(calc(100dvh - 40px), 900px);
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-radius: 22px;
+}
+.modal-cabecera-carrito-prueba {
+  align-items: flex-start;
+  margin: 0;
+  padding: 18px 20px 16px;
+  border-bottom: 1px solid var(--gris-150);
+  background:
+    radial-gradient(460px 160px at 90% -40%, rgba(46, 125, 50, 0.12), transparent 72%),
+    linear-gradient(180deg, var(--blanco), var(--gris-50));
+}
+.modal-cabecera-carrito-prueba .modal-cabecera-info { gap: 2px; }
+.modal-cabecera-carrito-prueba h2 {
+  font-size: 1.16rem;
+  letter-spacing: -0.02em;
+}
+.modal-cabecera-carrito-prueba p {
+  margin: 2px 0 0;
+  color: var(--gris-600);
+  font-size: 0.8rem;
+}
+.carrito-prueba-kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ok);
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.carrito-prueba-punto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 4px rgba(46, 125, 50, 0.11);
+}
+.carrito-prueba-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.78fr);
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+.carrito-prueba-catalogo {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 20px 22px;
+}
+.carrito-prueba-catalogo-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+.carrito-prueba-catalogo-cabecera h3,
+.carrito-prueba-panel h3 {
+  margin: 0;
+  font-size: 0.92rem;
+}
+.carrito-prueba-catalogo-cabecera p,
+.carrito-prueba-panel-cabecera p {
+  margin: 2px 0 0;
+  color: var(--gris-600);
+  font-size: 0.74rem;
+}
+.carrito-prueba-contador {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--gris-100);
+  color: var(--gris-600);
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+.carrito-prueba-productos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 11px;
+}
+.carrito-prueba-producto {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--gris-200);
+  border-radius: 16px;
+  background: var(--blanco);
+  box-shadow: 0 1px 5px rgba(18, 18, 18, 0.04);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.carrito-prueba-producto:hover {
+  transform: translateY(-2px);
+  border-color: var(--gris-300);
+  box-shadow: 0 10px 24px rgba(18, 18, 18, 0.1);
+}
+.carrito-prueba-producto-foto {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--gris-100);
+}
+.carrito-prueba-producto-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.carrito-prueba-producto-foto.sin-foto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.carrito-prueba-sin-foto {
+  color: var(--gris-600);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.carrito-prueba-producto-info { padding: 11px 12px 12px; }
+.carrito-prueba-producto-info h4 {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.3;
+}
+.carrito-prueba-presentacion {
+  margin: 3px 0 0;
+  color: var(--gris-600);
+  font-size: 0.7rem;
+}
+.carrito-prueba-producto-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+.carrito-prueba-producto-pie strong {
+  font-size: 0.82rem;
+}
+.carrito-prueba-producto-pie strong.con-precio { color: var(--negro); }
+.carrito-prueba-producto-pie strong.sin-precio { color: #8a6100; font-size: 0.72rem; }
+.carrito-prueba-chip {
+  position: absolute;
+  z-index: 2;
+  top: 9px;
+  left: 9px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.93);
+  color: var(--acento);
+  border: 1px solid #f0c4c5;
+  font-size: 0.61rem;
+  font-weight: 750;
+  box-shadow: 0 2px 8px rgba(18, 18, 18, 0.08);
+}
+.carrito-prueba-agregar {
+  border: 0;
+  border-radius: 999px;
+  background: var(--negro);
+  color: var(--blanco);
+  padding: 6px 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+.carrito-prueba-agregar:hover { background: var(--acento); transform: translateY(-1px); }
+
+.carrito-prueba-panel {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px;
+  border-left: 1px solid var(--gris-150);
+  background: var(--gris-50);
+}
+.carrito-prueba-panel-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.carrito-prueba-vaciar {
+  border: 0;
+  background: transparent;
+  color: var(--gris-600);
+  padding: 3px 5px;
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+.carrito-prueba-vaciar:hover:not(:disabled) { color: var(--acento); }
+.carrito-prueba-vaciar:disabled { opacity: 0.35; cursor: not-allowed; }
+.carrito-prueba-lista { display: flex; flex-direction: column; gap: 8px; }
+.carrito-prueba-item {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 9px;
+  border: 1px solid var(--gris-200);
+  border-radius: 14px;
+  background: var(--blanco);
+}
+.carrito-prueba-item-foto {
+  width: 46px;
+  height: 46px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--gris-100);
+}
+.carrito-prueba-item-foto img { width: 100%; height: 100%; object-fit: cover; }
+.carrito-prueba-item-info { min-width: 0; }
+.carrito-prueba-item-titulo {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+}
+.carrito-prueba-item-precio {
+  margin: 2px 0 0;
+  color: var(--gris-600);
+  font-size: 0.67rem;
+  font-weight: 650;
+}
+.carrito-prueba-item-precio.sin-precio { color: #8a6100; }
+.carrito-prueba-item-controles {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+.carrito-prueba-cantidad,
+.carrito-prueba-cantidad-input,
+.carrito-prueba-item-quitar {
+  flex: 0 0 auto;
+  height: 27px;
+  border: 1px solid var(--gris-200);
+  background: var(--gris-50);
+  color: var(--tinta);
+  border-radius: 8px;
+  font-family: var(--fuente);
+}
+.carrito-prueba-cantidad { width: 27px; padding: 0; font-weight: 700; }
+.carrito-prueba-cantidad:hover { border-color: var(--negro); background: var(--blanco); }
+.carrito-prueba-cantidad-input {
+  width: 44px;
+  padding: 0 4px;
+  text-align: center;
+  font-size: 0.72rem;
+}
+.carrito-prueba-item-quitar {
+  margin-left: 2px;
+  padding: 0 7px;
+  color: var(--gris-600);
+  font-size: 0.64rem;
+  font-weight: 650;
+}
+.carrito-prueba-item-quitar:hover { color: var(--acento); border-color: #f0c4c5; }
+.carrito-prueba-item-subtotal {
+  margin: 0;
+  color: var(--negro);
+  font-size: 0.78rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.carrito-prueba-total {
+  margin-top: 12px;
+  padding: 13px 14px;
+  border: 1px solid var(--gris-200);
+  border-radius: 15px;
+  background: var(--blanco);
+}
+.carrito-prueba-total > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.carrito-prueba-total span {
+  color: var(--gris-600);
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+.carrito-prueba-total strong {
+  font-size: 1.15rem;
+  letter-spacing: -0.025em;
+}
+.carrito-prueba-total strong.es-parcial { color: #8a6100; font-size: 0.98rem; }
+.carrito-prueba-total p {
+  margin: 5px 0 0;
+  color: #8a6100;
+  font-size: 0.67rem;
+  text-align: right;
+}
+.carrito-prueba-mensaje {
+  margin-top: 10px;
+  border: 1px solid var(--gris-200);
+  border-radius: 13px;
+  background: var(--blanco);
+}
+.carrito-prueba-mensaje summary {
+  cursor: pointer;
+  padding: 9px 11px;
+  color: var(--gris-700);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+.carrito-prueba-mensaje pre {
+  margin: 0;
+  padding: 11px;
+  border-top: 1px solid var(--gris-150);
+  background: var(--gris-50);
+  color: var(--gris-700);
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.66rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.carrito-prueba-acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 11px;
+}
+.carrito-prueba-acciones .btn-borde,
+.carrito-prueba-acciones .btn-rojo { width: 100%; padding-inline: 10px; font-size: 0.74rem; }
+.carrito-prueba-seguridad {
+  margin: 10px 0 0;
+  color: var(--gris-600);
+  font-size: 0.65rem;
+  line-height: 1.45;
+}
+.carrito-prueba-seguridad code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--gris-150);
+  font-size: 0.62rem;
+}
+.carrito-prueba-vacio {
+  grid-column: 1 / -1;
+  padding: 26px 16px;
+  border: 1px dashed var(--gris-300);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.62);
+  text-align: center;
+}
+.carrito-prueba-vacio strong { display: block; font-size: 0.85rem; }
+.carrito-prueba-vacio p { margin: 4px 0 0; color: var(--gris-600); font-size: 0.73rem; }
+
+/* Responsive del tablero y del simulador */
+@media (max-width: 960px) {
+  /* Los indicadores son una línea de datos que se envuelve sola: en pantallas
+     angostas cada dato baja con su etiqueta, sin cortar nada. */
+  .productos-indicadores { width: 100%; gap: 6px 14px; }
+  .carrito-prueba-layout { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+  .carrito-prueba-catalogo { overflow: visible; }
+  .carrito-prueba-panel { overflow: visible; border-left: 0; border-top: 1px solid var(--gris-150); }
+}
+@media (max-width: 620px) {
+  .modal { padding: 12px; }
+  .modal-item-cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+  .modal-item-cuerpo.es-producto {
+    display: flex;
+    padding: 12px 14px 16px;
+  }
+  .modal-item-cuerpo > * { min-width: 0; }
+  .modal-item-cuerpo.es-producto .form-grupo {
+    grid-column: auto;
+    padding: 14px 0 2px;
+  }
+  .modal-item-cuerpo.es-producto .form-grupo-campos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modal-item-cuerpo.es-producto .form-grupo-campos > .campo-medio,
+  .modal-item-cuerpo.es-producto .form-grupo-organizacion .campo-producto-mascotas,
+  .modal-item-cuerpo.es-producto .form-grupo-organizacion .campo-producto-categorias {
+    grid-column: 1 / -1;
+  }
+  .modal-item-cuerpo .campo-medio {
+    width: 100%;
+    margin-right: 0;
+    margin-left: 0;
+  }
+  .modal-item-cuerpo .campo input,
+  .modal-item-cuerpo .campo textarea,
+  .modal-item-cuerpo .campo select { max-width: 100%; }
+  .productos-indicadores { grid-template-columns: repeat(2, minmax(74px, 1fr)); }
+  .catalogo-ajustes-campos { grid-template-columns: 1fr; }
+  .catalogo-ajustes-campos .catalogo-cta { grid-column: auto; }
+  .productos-filtros-rapidos { flex-wrap: wrap; }
+  .productos-filtros-grupo { width: 100%; flex-basis: 100%; }
+  .productos-agregar { width: 100%; margin-left: 0; }
+  .bloque-productos.es-visual .prod-tira { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .modal-caja-carrito-prueba { max-height: calc(100dvh - 24px); border-radius: 17px; }
+  .modal-cabecera-carrito-prueba { padding: 15px 16px 13px; }
+  .carrito-prueba-catalogo,
+  .carrito-prueba-panel { padding: 15px; }
+  .carrito-prueba-productos { grid-template-columns: 1fr; }
+  .carrito-prueba-acciones { grid-template-columns: 1fr; }
+}
+@media (max-width: 430px) {
+  .bloque-productos.es-visual .prod-tira { grid-template-columns: 1fr; }
+  /* Las etiquetas quedan compactas también en celular: se envuelven en varias
+     filas en lugar de ocupar todo el ancho cada una. */
+  .lista-categorias .fila-pildora { max-width: 100%; }
+  .carrito-prueba-item { grid-template-columns: 40px minmax(0, 1fr); }
+  .carrito-prueba-item-foto { width: 40px; height: 40px; }
+  .carrito-prueba-item-controles { flex-wrap: wrap; }
+  .carrito-prueba-item-subtotal { grid-column: 2; justify-self: end; }
 }

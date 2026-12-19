@@ -57,6 +57,15 @@
     facebook: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.2c-1.2 0-1.6.8-1.6 1.6V12h2.7l-.4 2.9h-2.3v7A10 10 0 0 0 22 12z"/></svg>'
   };
 
+  /* Carrito de compras (ícono de canasto, trazo fino como los demás). */
+  var SVG_CARRITO =
+    '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 4.5h2l2.2 10.2a1.6 1.6 0 0 0 1.6 1.3h7.6a1.6 1.6 0 0 0 1.6-1.3l1.4-6.2H6.4"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/></svg>';
+
+  /* Carrito para el botón del header (sin class="icon": lo dimensiona
+     su propia regla .carrito-boton svg). */
+  var SVG_CARRITO_BTN =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 4.5h2l2.2 10.2a1.6 1.6 0 0 0 1.6 1.3h7.6a1.6 1.6 0 0 0 1.6-1.3l1.4-6.2H6.4"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/></svg>';
+
   /* ------------------------------ Helpers ------------------------------ */
   /* Texto: escapa & < >  (el cliente nunca inyecta HTML crudo). */
   function e(v) {
@@ -71,6 +80,20 @@
   }
   function set(v) {
     return typeof v === "string" && v.trim() !== "";
+  }
+
+  /* La vista previa del panel es un iframe: allí el carrito no debe
+     modificarse porque comparte origen con el sitio publicado. */
+  function esVistaPrevia() {
+    try { return window.top !== window.self; } catch (e) { return false; }
+  }
+
+  /* Slug de un texto (solo para marcas temporales: el id real de un
+     producto vive en data/pagina.json). */
+  function slugTexto(v) {
+    return String(v == null ? "" : v).toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   }
 
   /* Enlaces: solo esquemas seguros. Si el dato viniera contaminado con
@@ -101,10 +124,46 @@
     return a(set(msg) ? msg : (sitio.negocio && sitio.negocio.whatsappMensaje) || "");
   }
 
+  /* --------------------- Historias de clientes -------------------------- */
+  /* Los datos de “Nuestros clientes” viven en data/clientes.json (un
+     archivo aparte). El render los guarda acá para que la franja de la
+     portada pueda usarlos; si el archivo no está o no se pasó, la franja
+     simplemente no se dibuja (la portada nunca se rompe). */
+  var DATOS_CLIENTES = null;
+
+  /* Una historia solo es pública si está aprobada, visible y con
+     consentimiento registrado. La misma regla se aplica en el panel y en
+     la subpágina: es la que evita publicar una foto sin permiso. */
+  function historiaPublicable(h) {
+    if (!h || typeof h !== "object") { return false; }
+    if (h.consentimiento !== true) { return false; }
+    if (h.visible !== true) { return false; }
+    if (String(h.estado || "").trim().toLowerCase() !== "aprobada") { return false; }
+    if (!set(h.foto) || !set(h.alt)) { return false; }
+    return true;
+  }
+
+  function historiasPublicables() {
+    var lista = (DATOS_CLIENTES && Array.isArray(DATOS_CLIENTES.historias))
+      ? DATOS_CLIENTES.historias : [];
+    return lista.filter(historiaPublicable);
+  }
+
+  /* El enlace «Clientes» solo tiene sentido cuando hay al menos una historia
+     publicable. Sin historias la sección no se dibuja y el ancla quedaría
+     apuntando a la nada; el panel lo vuelve a mostrar al publicar la primera. */
+  function enlacesDeNav(sitio) {
+    var n = (sitio && Array.isArray(sitio.nav)) ? sitio.nav : [];
+    var hayHistorias = historiasPublicables().length > 0;
+    return n.filter(function (item) {
+      return !(item && item.ancla === "#clientes" && !hayHistorias);
+    });
+  }
+
   /* ------------------------------- Header ------------------------------ */
   function buildHeader(sitio) {
     var m = sitio.marca || {};
-    var n = sitio.nav || [];
+    var n = enlacesDeNav(sitio);
     var neg = sitio.negocio || {};
 
     var links = n.map(function (item) {
@@ -125,13 +184,23 @@
        iframe cargaría el panel dentro del propio panel. Como el
        header se reconstruye en cada re-render de la vista previa,
        la decisión se toma acá, en cada dibujo, no solo al inicio. */
-    var enVistaPrevia = false;
-    try { enVistaPrevia = window.top !== window.self; } catch (e2) { enVistaPrevia = false; }
+    var enVistaPrevia = esVistaPrevia();
     var accesoPanel = enVistaPrevia
       ? ""
       : '<a class="admin-link" href="/admin/editor.html" aria-label="Acceso al panel de administración" title="Panel de administración">' +
         SVG_USER +
         "</a>";
+
+    /* Botón del carrito: siempre visible (el pedido es la función nueva
+       del sitio). Dentro de la vista previa del editor no se dibuja, por
+       la misma razón que el ícono de acceso al panel. */
+    var botonCarrito = enVistaPrevia
+      ? ""
+      : '<button class="carrito-boton" type="button" data-carrito-abrir' +
+        ' aria-label="Abrir el carrito de pedidos" aria-haspopup="dialog" aria-controls="carrito-panel">' +
+        SVG_CARRITO_BTN +
+        '<span class="carrito-contador" data-carrito-contador hidden>0</span>' +
+        "</button>";
 
     return (
       '<a class="brand" href="#inicio" aria-label="' + a(m.ariaLabel) + '">' +
@@ -144,6 +213,7 @@
       '<ul class="nav-list">' + links + "</ul>" +
       cta +
       "</nav>" +
+      botonCarrito +
       accesoPanel +
       '<button class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Abrir menú de navegación">' +
       "<span></span><span></span><span></span>" +
@@ -157,7 +227,7 @@
     var m = sitio.marca || {};
     var neg = sitio.negocio || {};
     var redes = sitio.redes || {};
-    var n = sitio.nav || [];
+    var n = enlacesDeNav(sitio);
 
     /* La huella legal es un enlace a la empresa cuando tiene URL */
     var copyright = e(f.copyright);
@@ -264,7 +334,7 @@
       '<div class="container hero-grid">' +
       '<div class="hero-copy">' +
       '<p class="eyebrow" style="--i:0">' + e(b.eyebrow) + "</p>" +
-      '<h1 class="hero-title" style="--i:1" data-type>' + rich(b.titulo) + "</h1>" +
+      '<h1 class="hero-title" style="--i:1">' + rich(b.titulo) + "</h1>" +
       '<p class="hero-lead" style="--i:2">' + e(b.texto) + "</p>" +
       '<div class="hero-actions" style="--i:3">' +
       '<a class="btn btn-whatsapp btn-lg" data-wa-link data-wa-msg="' + wa(b.botonPrincipal && b.botonPrincipal.mensaje, sitio) + '">' +
@@ -273,7 +343,8 @@
       '<a class="btn btn-outline btn-lg" href="' + hrefSeguro(b.botonSecundario && b.botonSecundario.enlace) + '">' +
       e(b.botonSecundario && b.botonSecundario.texto) +
       "</a>" +
-      "</div></div>" +
+      "</div>" +
+      "</div>" +
       '<div class="hero-media">' +
       '<div class="carousel" data-carousel data-autoplay aria-roledescription="carrusel" aria-label="' + a(b.carruselAria) + '">' +
       '<div class="carousel-viewport">' + slides + "</div>" +
@@ -339,16 +410,15 @@
 
   /* Precio: si el cliente escribe un número, se muestra con el signo peso
      y separador de miles (12000 → $12.000). Si escribe texto libre
-     ("Desde $8.000", "Consultar"), se muestra tal cual. */
+     ("Desde $8.000", "Consultar"), se muestra tal cual. La interpretación
+     numérica la hace js/precio.js (la misma que usa el carrito y el
+     panel), para que nunca se muestren importes distintos. */
   function formatearPrecio(valor) {
+    if (window.BQPrecio) { return window.BQPrecio.formatear(valor); }
     var txt = String(valor == null ? "" : valor).trim();
     if (!txt) { return ""; }
     if (/^\d{1,9}$/.test(txt)) {
       return "$" + parseInt(txt, 10).toLocaleString("es-AR");
-    }
-    if (/^\d{1,9}[.,]\d{1,2}$/.test(txt)) {
-      var n = parseFloat(txt.replace(",", "."));
-      return "$" + n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
     return txt;
   }
@@ -356,7 +426,6 @@
   function buildProductoCard(p, sitio, ctaTexto, index, contexto) {
     contexto = contexto || {};
     var fotos = p.fotos || [];
-    var cta = set(ctaTexto) ? ctaTexto : "Consultar disponibilidad";
     var single = fotos.length < 2;
     var label = single ? "Foto de " : "Fotos de ";
     var hidden = single ? " hidden" : "";
@@ -384,6 +453,11 @@
       } else {
         precioHtml = '<span class="product-price">' + e(precio) + "</span>";
       }
+    } else {
+      /* Producto sin precio: se reserva el mismo espacio que ocupa el
+         precio en las otras tarjetas, para que el botón «Agregar al
+         carrito» quede SIEMPRE a la misma altura. */
+      precioHtml = '<span class="product-price is-vacio" aria-hidden="true"></span>';
     }
 
     var mascotas = idsDeMascotas(p.mascotas);
@@ -397,23 +471,60 @@
     var mascotasPorId = contexto.nombresMascotasPorId || {};
     var catsPropias = (p.categorias || []).map(function (id) { return nombresPorId[id]; });
     var petsPropios = (p.mascotas || []).map(function (id) { return mascotasPorId[id]; });
-    var paraBuscar = [p.titulo, p.descripcion, p.precio, p.mensajeWhatsApp]
+    var paraBuscar = [p.titulo, p.descripcion, p.precio, p.presentacion]
       .concat(catsPropias)
       .concat(petsPropios)
       .concat((p.fotos || []).map(function (f) { return f.alt; }))
       .filter(function (v) { return !!v; }).join(" ").toLowerCase();
+
+    /* El buscador ordena por relevancia: por eso el texto se separa en
+       campos (nombre / categoría / descripción). El nombre pesa más. */
+    var buscarTitulo = [p.titulo, p.presentacion].filter(function (v) { return !!v; }).join(" ");
+    var buscarCategoria = catsPropias.concat(petsPropios).filter(function (v) { return !!v; }).join(" ");
+    var buscarExtra = [p.descripcion, p.precio]
+      .concat((p.fotos || []).map(function (f) { return f.alt; }))
+      .filter(function (v) { return !!v; }).join(" ");
+
+    /* Identificador permanente del producto (data/pagina.json). El carrito
+       lo usa para reconocer el producto aunque cambie de lugar o de
+       nombre. Si un producto viejo no lo tuviera, se usa el título
+       como marca temporal (nunca la posición). */
+    var idProducto = String(p.id || "").trim();
+    var huellaProducto = idProducto || slugTexto(p.titulo);
+    var fotoPrincipal = fotos.length && fotos[0] ? fotos[0].foto : "";
 
     var destacado = !!p.destacado;
     var chipDestacado = destacado
       ? '<span class="product-destacado">Destacado</span>'
       : "";
 
+    var presentacionHtml = p.presentacion
+      ? '<p class="product-presentacion">' + e(p.presentacion) + "</p>"
+      : "";
+
+    var botonAgregar = '<button class="btn-agregar" type="button" data-agregar-carrito' +
+      ' data-producto-id="' + a(idProducto) + '"' +
+      ' data-producto-huella="' + a(huellaProducto) + '"' +
+      ' data-producto-titulo="' + a(p.titulo) + '"' +
+      ' data-producto-presentacion="' + a(p.presentacion || "") + '"' +
+      ' data-producto-precio="' + a(p.precio || "") + '"' +
+      ' data-producto-foto="' + a(fotoPrincipal) + '"' +
+      ' aria-label="Agregar ' + a(p.titulo) + ' al carrito"' +
+      (esVistaPrevia() ? ' disabled aria-disabled="true" title="La vista previa no modifica el pedido"' : "") + ">" +
+      SVG_CARRITO + "<span>Agregar al carrito</span>" +
+      "</button>";
+
     return (
       '<article class="product-card' + (destacado ? " is-destacado" : "") + '" data-reveal' +
       ' data-producto="' + (index || 0) + '"' +
+      ' data-producto-id="' + a(idProducto) + '"' +
+      ' data-producto-huella="' + a(huellaProducto) + '"' +
       ' data-pets="' + a(mascotas.join(" ")) + '"' +
       ' data-cats="' + a(categorias.join(" ")) + '"' +
       ' data-buscar="' + a(paraBuscar) + '"' +
+      ' data-buscar-titulo="' + a(buscarTitulo) + '"' +
+      ' data-buscar-categoria="' + a(buscarCategoria) + '"' +
+      ' data-buscar-extra="' + a(buscarExtra) + '"' +
       ' style="--reveal-delay:' + delay + 'ms">' +
       '<div class="product-carousel" data-carousel aria-roledescription="carrusel" aria-label="' + a(label + p.titulo) + '">' +
       '<div class="pc-viewport">' + imgs + "</div>" +
@@ -424,9 +535,10 @@
       "</div>" +
       '<div class="product-body">' +
       "<h3>" + e(p.titulo) + "</h3>" +
+      presentacionHtml +
       "<p>" + e(p.descripcion) + "</p>" +
       precioHtml +
-      '<a class="link-arrow" data-wa-link data-wa-msg="' + a(p.mensajeWhatsApp) + '">' + e(cta) + ' <span aria-hidden="true">&rarr;</span></a>' +
+      botonAgregar +
       "</div></article>"
     );
   }
@@ -643,10 +755,70 @@
     );
   }
 
+  /* ----------------------- Franja “Nuestros clientes” ------------------- */
+  /* Bloque compacto de la portada: tres fotos de historias aprobadas y un
+     enlace a la subpágina /clientes/. Si no hay historias publicables, el
+     bloque no se dibuja (no queda un hueco vacío en la portada). */
+  function buildClientes(b) {
+    if (b && b.mostrar === false) { return ""; }
+    var historias = historiasPublicables();
+    if (!historias.length) { return ""; }
+
+    /* Destacadas primero; el resto por orden de llegada. */
+    var ordenadas = historias.slice().sort(function (x, y) {
+      return (y.destacada === true ? 1 : 0) - (x.destacada === true ? 1 : 0);
+    });
+    var visibles = ordenadas.slice(0, 3);
+
+    /* La franja es un mini recorrido vertical con la MISMA tarjeta que
+       /clientes/ (js/cliente-tarjeta.js): así la portada y la galería hablan
+       el mismo idioma. El camino lo dibuja js/clientes-portada.js. */
+    var fotos = visibles.map(function (h, i) {
+      if (window.BQTarjetaCliente) {
+        return window.BQTarjetaCliente.html(h, i, {
+          prefijoFoto: "", mini: true, lazy: true, verHref: "/clientes/"
+        });
+      }
+      /* Respaldo si el módulo compartido no cargó: la foto con su pie, para
+         que la franja nunca quede vacía por un recurso que faltó. */
+      return (
+        '<li class="cl-estacion es-mini"><div class="cl-estacion-cuerpo">' +
+        '<span class="cl-estacion-marco"><img src="' + a(h.foto) + '" alt="' + a(h.alt) + '"' +
+        (h.ancho ? ' width="' + h.ancho + '"' : "") +
+        (h.alto ? ' height="' + h.alto + '"' : "") +
+        ' loading="lazy" decoding="async" /></span>' +
+        '<div class="cl-estacion-texto"><h3 class="cl-estacion-nombre">' + e(h.nombre || "Cliente") + "</h3>" +
+        (set(h.mascota) ? '<p class="cl-estacion-mascota">con ' + e(h.mascota) + "</p>" : "") +
+        "</div></div></li>"
+      );
+    }).join("");
+
+    var cta = '<a class="btn btn-dark clientes-mini-cta" href="/clientes/">' +
+      e(b.ctaTexto || "Ver todas las historias") +
+      ' <span aria-hidden="true">&rarr;</span></a>';
+
+    return (
+      '<section class="section clientes-mini-seccion" id="' + a(b.id || "clientes") + '">' +
+      '<div class="container clientes-mini-grid">' +
+      '<div class="clientes-mini-texto" data-reveal>' +
+      '<p class="eyebrow">' + e(b.eyebrow || "Historias que nos mueven") + "</p>" +
+      "<h2>" + e(b.titulo || "Nuestros clientes") + "</h2>" +
+      (set(b.intro) ? '<p class="section-intro">' + e(b.intro) + "</p>" : "") +
+      cta +
+      "</div>" +
+      /* La franja es un mini recorrido: el mismo camino de /clientes/ en
+         versión corta. Lo monta js/clientes-portada.js. */
+      '<div class="clientes-mini-recorrido cl-recorrido cl-recorrido-mini" data-clientes-mini>' +
+      '<ol class="cl-estaciones">' + fotos + "</ol></div>" +
+      "</div></section>"
+    );
+  }
+
   var BLOCKS = {
     hero: buildHero,
     categorias: buildCategorias,
     productos: buildProductos,
+    clientes: buildClientes,
     imagenTexto: buildImagenTexto,
     contacto: buildContacto
   };
@@ -674,7 +846,50 @@
     );
   }
 
-  function renderSite(sitio, pagina) {
+  /* --------------------- Panel lateral del carrito ---------------------- */
+  /* El armazón (cabecera, lista, pie) lo dibuja este archivo; el contenido
+     de la lista lo pinta js/main.js según lo que haya en el carrito.
+     En escritorio es un panel lateral; en móvil, una hoja que sube desde
+     abajo. */
+  function buildCarrito() {
+    return (
+      '<div class="carrito-fondo" data-carrito-cerrar hidden></div>' +
+      '<aside class="carrito-panel" id="carrito-panel" role="dialog" aria-modal="true"' +
+      ' aria-labelledby="carrito-titulo" hidden>' +
+      '<header class="carrito-cabecera">' +
+      '<div class="carrito-titulos">' +
+      '<h2 id="carrito-titulo">Tu pedido</h2>' +
+      '<p class="carrito-sub" data-carrito-resumen aria-live="polite">0 productos</p>' +
+      "</div>" +
+      '<button class="carrito-cerrar" type="button" data-carrito-cerrar aria-label="Cerrar el carrito">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>' +
+      "</button>" +
+      "</header>" +
+      '<div class="carrito-lista" data-carrito-lista></div>' +
+      '<footer class="carrito-pie">' +
+      '<div class="carrito-aviso" data-carrito-aviso role="status" hidden></div>' +
+      '<div class="carrito-total">' +
+      '<span class="carrito-total-label">Total estimado</span>' +
+      '<strong data-carrito-total>$0</strong>' +
+      "</div>" +
+      '<p class="carrito-total-nota" data-carrito-total-nota hidden></p>' +
+      '<button class="btn btn-whatsapp btn-lg carrito-enviar" type="button" data-carrito-enviar>' +
+      SVG_WA_BTN + "<span>Enviar pedido por WhatsApp</span>" +
+      "</button>" +
+      '<div class="carrito-acciones-secundarias">' +
+      '<button class="carrito-copiar" type="button" data-carrito-copiar>Copiar el pedido</button>' +
+      '<button class="carrito-vaciar" type="button" data-carrito-vaciar>Vaciar pedido</button>' +
+      "</div>" +
+      "</footer>" +
+      "</aside>" +
+      '<div class="carrito-toast" data-carrito-toast role="status" aria-live="polite" hidden></div>'
+    );
+  }
+
+  function renderSite(sitio, pagina, clientes) {
+    /* Las historias de clientes son opcionales: si no llegan, la franja de
+       la portada simplemente no se dibuja. */
+    DATOS_CLIENTES = clientes || null;
     var header = document.querySelector("#site-header .header-inner");
     if (header) header.innerHTML = buildHeader(sitio);
 
@@ -691,6 +906,12 @@
 
     var fab = document.getElementById("site-fab");
     if (fab) fab.innerHTML = buildFab(sitio);
+
+    var cajaCarrito = document.getElementById("site-carrito");
+    if (cajaCarrito && !cajaCarrito.dataset.armado) {
+      cajaCarrito.innerHTML = buildCarrito();
+      cajaCarrito.dataset.armado = "1";
+    }
 
     return true;
   }

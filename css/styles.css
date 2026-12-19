@@ -260,7 +260,9 @@ button { font-family: inherit; }
   background: var(--white);
   border: 1px solid var(--gray-200);
 }
-.brand-logo { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
+/* El logo de la marca es cuadrado (1:1): con «cover» llena el círculo
+   hasta el borde, sin dejar la franja blanca que se veía antes. */
+.brand-logo { width: 100%; height: 100%; object-fit: cover; }
 
 .brand-name {
   display: flex;
@@ -425,16 +427,23 @@ button { font-family: inherit; }
   justify-content: center;
 }
 .carousel-dot {
+  position: relative;
   width: 9px;
   height: 9px;
   padding: 0;
   border-radius: 999px;
   border: 1px solid rgba(0, 0, 0, 0.16);
   background: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
   cursor: pointer;
   transition: width 0.3s var(--ease), background 0.3s var(--ease);
 }
+/* El punto se ve chico pero se toca grande: el área clicable real queda en
+   27 × 27 px (mínimo táctil 24 px) en TODOS los dispositivos, no sólo en los
+   táctiles. El ::after se mide desde el padding box del botón, así que hay
+   que descontar el borde de 1 px por lado: 7 + 10 + 10 = 27 px.
+   Antes el área ampliada existía únicamente con "hover: none". */
+.carousel-dot::after { content: ""; position: absolute; inset: -10px; }
+.carousel-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .carousel-dot.is-active { width: 26px; background: var(--accent); border-color: var(--accent); }
 .carousel-dot:hover { background: var(--white); border-color: var(--gray-300); }
 
@@ -459,7 +468,9 @@ button { font-family: inherit; }
   line-height: 1.03;
   letter-spacing: -0.025em;
   margin: 0 0 0.42em;
-  min-height: 1.1em;
+  /* Sin min-height: el título se muestra completo y su alto es el real.
+     Antes se reservaba una sola línea para el efecto de escritura y el resto
+     del hero se movía mientras el título crecía. */
 }
 .hero-lead {
   color: var(--gray-600);
@@ -679,7 +690,10 @@ button { font-family: inherit; }
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: clamp(26px, 3vw, 42px);
-  align-items: start;
+  /* Las tarjetas de una misma fila miden lo mismo: así el botón
+     «Agregar al carrito» queda alineado entre productos con y sin
+     precio (y entre textos de distinta longitud). */
+  align-items: stretch;
 }
 .product-card {
   display: flex;
@@ -801,8 +815,8 @@ button { font-family: inherit; }
   .pc-btn svg { width: 20px; height: 20px; }
   .pc-prev { left: 8px; }
   .pc-next { right: 8px; }
-  .carousel-dot { position: relative; }
-  .carousel-dot::after { content: ""; position: absolute; inset: -12px; }
+  /* El área táctil de los puntitos está unificada en la regla base
+     (.carousel-dot::after), para mouse y para dedo. */
 }
 
 .pc-dots {
@@ -825,8 +839,11 @@ button { font-family: inherit; }
 .pc-dots .carousel-dot.is-active { width: 18px; background: var(--accent); border-color: var(--accent); }
 
 .product-body { display: flex; flex-direction: column; gap: 10px; padding: 24px 4px 0; flex: 1; }
-.product-body h3 { font-size: 1.34rem; margin: 0; }
-.product-body p { margin: 0; color: var(--gray-600); font-size: 0.94rem; flex: 1; }
+.product-body h3 { font-size: 1.34rem; margin: 0; flex: 0 0 auto; }
+.product-body p { margin: 0; color: var(--gray-600); font-size: 0.94rem; }
+/* La descripción es la que absorbe el espacio sobrante: así el precio y
+   el botón quedan siempre a la misma altura en todas las tarjetas. */
+.product-body > p:not(.product-presentacion) { flex: 1 1 auto; }
 .product-price {
   font-family: var(--font-body);
   font-size: 1.32rem;
@@ -835,7 +852,12 @@ button { font-family: inherit; }
   letter-spacing: -0.02em;
   line-height: 1.2;
   font-variant-numeric: tabular-nums lining-nums;
+  flex: 0 0 auto;
+  /* Alto de la línea de precio: los productos sin precio reservan el
+     mismo espacio para que el botón no se desalinee. */
+  min-height: 1.58rem;
 }
+.product-price.is-vacio { display: inline-block; }
 .product-price-simbolo {
   font-size: 0.72em;
   font-weight: 600;
@@ -976,7 +998,7 @@ button { font-family: inherit; }
   background: var(--white);
   margin-bottom: 18px;
 }
-.footer-logo { width: 100%; height: 100%; object-fit: contain; padding: 4px; }
+.footer-logo { width: 100%; height: 100%; object-fit: cover; }
 .footer-brand p { font-size: 0.94rem; max-width: 30ch; color: rgba(255, 255, 255, 0.58); }
 .footer-brand p::before {
   content: "";
@@ -1039,7 +1061,22 @@ button { font-family: inherit; }
   align-items: center;
   justify-content: center;
   box-shadow: 0 14px 30px rgba(192, 39, 45, 0.3);
-  transition: transform 0.25s var(--ease), background 0.25s var(--ease);
+  transition: transform 0.25s var(--ease), background 0.25s var(--ease),
+    opacity 0.2s var(--ease), visibility 0.2s var(--ease);
+}
+/* Con el panel del carrito abierto, el botón flotante se esconde: queda
+   por ENCIMA del panel (z 800 contra z 1060 se invierte al estar el panel
+   arriba, pero el botón sigue flotando sobre el fondo) y terminaba
+   tapando el botón «Vaciar pedido» en la esquina inferior derecha. */
+body.carrito-abierto .whatsapp-fab {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.85);
+  /* Sin transición al abrir: el botón desaparece de inmediato y nunca
+     puede quedar flotando sobre «Vaciar pedido» (tampoco en una pestaña
+     en segundo plano, donde el navegador puede congelar animaciones). */
+  transition: none;
 }
 .whatsapp-fab:hover { transform: scale(1.07); background: var(--accent-dark); }
 .whatsapp-fab:active { transform: scale(0.98); }
@@ -1088,26 +1125,6 @@ html.js .hero.is-entered .hero-media {
   transition-delay: 0.1s;
 }
 
-/* Título con efecto de escritura: un cursor finísimo parpadea mientras se
-   escribe y se desvanece suavemente al terminar (transition en opacity). */
-.hero-title .type-target { white-space: pre-wrap; }
-html.js .hero-title .type-caret {
-  display: inline-block;
-  width: 2px;
-  height: 0.92em;
-  margin-left: 0.06em;
-  background: var(--accent);
-  vertical-align: -0.08em;
-  animation: caret-blink 1s steps(1) infinite;
-  transition: opacity 0.5s ease-out, width 0.3s ease-out;
-}
-html.js .hero-title.is-typed .type-caret {
-  opacity: 0;
-  width: 0;
-  animation: none;
-}
-@keyframes caret-blink { 0%, 50% { opacity: 1; } 50.01%, 100% { opacity: 0; } }
-
 /* LÃnea de progreso de scroll: detalle funcional junto al reloj de marca. */
 .scroll-progress {
   position: fixed;
@@ -1120,6 +1137,48 @@ html.js .hero-title.is-typed .type-caret {
   background: var(--accent);
   z-index: 1100;
   pointer-events: none;
+}
+
+/* ------------------- Franja “Nuestros clientes” (portada) --------------- */
+/* Bloque compacto: texto a la izquierda y tres fotos a la derecha. No es
+   un feed largo: la historia completa vive en la subpágina /clientes/. */
+.clientes-mini-seccion {
+  background: var(--gray-50);
+  padding-block: clamp(52px, 6.5vw, 88px);
+}
+
+.clientes-mini-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: clamp(26px, 4vw, 56px);
+  align-items: center;
+}
+
+.clientes-mini-texto h2 {
+  font-size: clamp(1.8rem, 3.4vw, 2.5rem);
+  line-height: 1.1;
+  margin: 0 0 0.5em;
+}
+
+.clientes-mini-texto .section-intro {
+  margin: 0 0 1.6em;
+  text-align: left;
+  max-width: 46ch;
+}
+
+.clientes-mini-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* La franja es un mini recorrido vertical: el mismo camino de /clientes/,
+   con la misma tarjeta. El motor (js/clientes-senda.js) dibuja la línea y
+   las reglas de las tarjetas viven en css/clientes.css, compartidas con la
+   subpágina. Acá sólo se acomoda el bloque dentro de la portada. */
+.clientes-mini-recorrido {
+  position: relative;
+  min-width: 0;
 }
 
 /* ---------------------------- Responsive -------------------------------- */
@@ -1157,13 +1216,20 @@ html.js .hero-title.is-typed .type-caret {
     padding: calc(var(--header-h) + 26px + env(safe-area-inset-top)) 28px calc(40px + env(safe-area-inset-bottom));
     box-shadow: -18px 0 50px rgba(18, 18, 18, 0.16);
     transform: translateX(105%);
-    transition: transform 0.35s var(--ease);
+    /* Cerrado, el panel también es invisible: si quedara sólo desplazado,
+       sus enlaces serían enfocables con el teclado sin verse (foco invisible)
+       y un lector de pantalla los anunciaría fuera de contexto.
+       `visibility` va en la misma transición a propósito: al cerrar sigue
+       visible hasta que termina el desplazamiento, así la animación de salida
+       no se corta. */
+    visibility: hidden;
+    transition: transform 0.35s var(--ease), visibility 0.35s var(--ease);
     z-index: 950;
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
-  .main-nav.is-open { transform: translateX(0); }
+  .main-nav.is-open { transform: translateX(0); visibility: visible; }
   .nav-list { flex-direction: column; align-items: stretch; gap: 0; margin-bottom: 24px; }
   .nav-list li { border-bottom: 1px solid var(--gray-150); }
   .nav-link { display: block; padding: 16px 2px; font-size: 1.05rem; }
@@ -1189,6 +1255,10 @@ html.js .hero-title.is-typed .type-caret {
 
   .about-grid { grid-template-columns: 1fr; }
   .about-media { order: -1; max-width: 460px; }
+
+  /* Franja de clientes: en tablet la foto pasa debajo del texto. */
+  .clientes-mini-grid { grid-template-columns: 1fr; gap: 26px; }
+  .clientes-mini-texto { max-width: 560px; }
 }
 
 @media (max-width: 560px) {
@@ -1214,6 +1284,10 @@ html.js .hero-title.is-typed .type-caret {
   /* Catálogo en celular: el contador se centra y las píldoras se apilan. */
   .catalog-count { text-align: center; }
   .filter-chip { padding: 8px 16px; font-size: 0.85rem; }
+  /* Franja de clientes: en celular el mini recorrido se mantiene; la foto
+     se achica (lo resuelve css/clientes.css) para que la franja no crezca
+     demasiado en vertical. */
+  .clientes-mini-recorrido { margin-top: 4px; }
 }
 
 /* ------------------------- Reduced motion ------------------------------- */
@@ -1233,7 +1307,6 @@ html.js .hero-title.is-typed .type-caret {
     opacity: 1 !important;
     transform: none !important;
   }
-  html.js .hero-title .type-caret { display: none !important; }
 }
 
 
@@ -1280,3 +1353,659 @@ html.js .hero-title.is-typed .type-caret {
 .footer-legal { margin: 0; }
 .footer-legal a { color: inherit; opacity: 0.8; }
 .footer-legal a:hover { opacity: 1; text-decoration: underline; }
+
+/* ==========================================================================
+   Carrito de pedidos
+   --------------------------------------------------------------------------
+   Botón del header, panel lateral (escritorio) / hoja inferior (móvil),
+   lista de productos, avisos de precio y total.
+   ========================================================================== */
+
+/* --- Botón del header --- */
+.carrito-boton {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--gray-200);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--gray-600);
+  cursor: pointer;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease),
+    background 0.2s var(--ease), transform 0.15s var(--ease);
+}
+.carrito-boton svg { width: 21px; height: 21px; }
+.carrito-boton:hover {
+  color: var(--black);
+  border-color: var(--gray-300);
+  background: var(--gray-100);
+  transform: translateY(-1px);
+}
+.carrito-boton:active { transform: scale(0.96); }
+.carrito-boton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Contador de unidades */
+.carrito-contador {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--white);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--white);
+  animation: carrito-pop 0.32s var(--ease-soft);
+}
+.carrito-contador[hidden] { display: none; }
+
+@keyframes carrito-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* --- Fondo oscurecido --- */
+.carrito-fondo {
+  position: fixed;
+  inset: 0;
+  /* Por encima del header fijo (1000) y del botón flotante (800): el
+     pedido es una ventana modal y tiene que tapar todo lo de atrás. */
+  z-index: 1050;
+  background: rgba(18, 18, 18, 0.45);
+  opacity: 0;
+  transition: opacity 0.26s var(--ease);
+  backdrop-filter: blur(2px);
+}
+.carrito-fondo[hidden] { display: none; }
+.carrito-fondo.is-visible { opacity: 1; }
+
+/* --- Panel lateral --- */
+.carrito-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  /* Por encima del header fijo (1000): si no, la barra del sitio se
+     dibujaba sobre el panel y tapaba el botón «Cerrar». */
+  z-index: 1060;
+  display: flex;
+  flex-direction: column;
+  width: min(448px, 100vw);
+  height: 100%;
+  height: 100dvh;
+  background: var(--white);
+  box-shadow: -24px 0 64px rgba(18, 18, 18, 0.2);
+  transform: translateX(102%);
+  transition: transform 0.32s var(--ease-soft);
+}
+.carrito-panel[hidden] { display: none; }
+.carrito-panel.is-abierto { transform: translateX(0); }
+
+body.carrito-abierto {
+  overflow: hidden;
+  /* El pedido abierto no deja arrastrar la página de atrás (móvil). */
+  overscroll-behavior: none;
+}
+
+/* Cabecera */
+.carrito-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 28px 26px 22px;
+  border-bottom: 1px solid var(--gray-200);
+}
+.carrito-titulos h2 {
+  margin: 0;
+  font-size: 1.58rem;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+/* Filete de marca: ordena la cabecera sin agregar más cajas ni adornos. */
+.carrito-titulos h2::after {
+  content: "";
+  display: block;
+  width: 34px;
+  height: 2px;
+  margin-top: 10px;
+  background: var(--accent);
+}
+.carrito-sub {
+  margin: 9px 0 0;
+  color: var(--gray-600);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+}
+.carrito-cerrar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--gray-200);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--gray-700);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.2s var(--ease), background 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.carrito-cerrar svg { width: 18px; height: 18px; }
+.carrito-cerrar:hover {
+  color: var(--white);
+  background: var(--black);
+  border-color: var(--black);
+}
+.carrito-cerrar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Lista */
+.carrito-lista {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 4px 26px 28px;
+  -webkit-overflow-scrolling: touch;
+  /* El scroll del pedido no «arrastra» la página de atrás (móvil). */
+  overscroll-behavior: contain;
+}
+.carrito-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+/* Filas sin cajas: los separadores y el espacio dan una lectura más limpia
+   y profesional, sin perder la separación de cada producto. */
+.carrito-item {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: start;
+  padding: 20px 0;
+  border: 0;
+  border-bottom: 1px solid var(--gray-150);
+  border-radius: 0;
+  background: var(--white);
+  box-shadow: none;
+  transition: background 0.25s var(--ease);
+}
+.carrito-item:first-child { padding-top: 16px; }
+.carrito-item:last-child { border-bottom: 0; }
+.carrito-item:hover { background: var(--gray-50); }
+.carrito-item.no-disponible {
+  opacity: 0.72;
+  background: var(--gray-50);
+}
+.carrito-item-foto {
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 10px;
+  background: var(--gray-100);
+}
+.carrito-item.sin-foto .carrito-item-foto { display: none; }
+.carrito-item-info { min-width: 0; }
+.carrito-item-titulo {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.02rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--black);
+}
+.carrito-item-presentacion {
+  margin: 4px 0 0;
+  color: var(--gray-600);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+/* Precio del producto: discreto y legible. Va en el tamaño del texto de
+   apoyo, no compite con el título ni con el total. */
+.carrito-item-precio {
+  margin: 5px 0 0;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--gray-700);
+  font-variant-numeric: tabular-nums;
+}
+.carrito-item-precio.sin-precio {
+  color: var(--gray-600);
+  font-weight: 500;
+  font-style: italic;
+}
+.carrito-item-nota {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--accent-dark);
+}
+.carrito-item-cambio {
+  margin-top: 8px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: #fff6e6;
+  border: 1px solid #f0d8a8;
+}
+.carrito-item-cambio .carrito-item-nota { margin-top: 0; color: #8a5a00; }
+.carrito-mini-boton {
+  margin-top: 7px;
+  padding: 6px 12px;
+  border: 1px solid #d9b978;
+  border-radius: 999px;
+  background: var(--white);
+  color: #8a5a00;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.carrito-mini-boton:hover { background: #8a5a00; border-color: #8a5a00; color: var(--white); }
+
+/* Controles de cantidad */
+.carrito-item-controles {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.carrito-cantidad-boton {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--gray-200);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease), color 0.2s var(--ease), transform 0.15s var(--ease);
+}
+.carrito-cantidad-boton:hover {
+  border-color: var(--black);
+  background: var(--black);
+  color: var(--white);
+}
+.carrito-cantidad-boton:active { transform: scale(0.94); }
+.carrito-cantidad-input {
+  width: 50px;
+  height: 38px;
+  padding: 0 4px;
+  border: 1px solid var(--gray-200);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-body);
+  /* 16 px: por debajo, iOS hace zoom al tocar el campo. */
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.carrito-item-quitar {
+  margin-left: auto;
+  min-height: 38px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--gray-600);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.2s var(--ease), background 0.2s var(--ease);
+}
+.carrito-item-quitar:hover {
+  color: var(--black);
+  background: var(--gray-100);
+}
+
+.carrito-item-subtotal {
+  margin: 1px 0 0;
+  color: var(--black);
+  font-size: 0.98rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Estado vacío */
+.carrito-vacio {
+  padding: 48px 18px;
+  text-align: center;
+}
+.carrito-vacio-titulo {
+  margin: 0 0 6px;
+  font-size: 1.08rem;
+  font-weight: 600;
+}
+.carrito-vacio-texto {
+  margin: 0 0 18px;
+  color: var(--gray-600);
+  font-size: 0.9rem;
+}
+
+/* Pie */
+.carrito-pie {
+  flex: 0 0 auto;
+  padding: 18px 26px calc(24px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--gray-200);
+  background: var(--white);
+  box-shadow: 0 -16px 42px rgba(18, 18, 18, 0.08);
+}
+.carrito-aviso {
+  margin-bottom: 14px;
+  padding: 11px 13px;
+  border: 0;
+  border-left: 3px solid #d7a13d;
+  border-radius: 0 7px 7px 0;
+  background: #fff9ec;
+  color: #795316;
+  font-size: 0.79rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.carrito-aviso[hidden] { display: none; }
+/* Total del pedido: una sola cifra fuerte y sobria. La sans serif transmite
+   claridad; la regla negra da peso sin convertirlo en un «ticket». */
+.carrito-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 14px;
+  padding: 17px 0 16px;
+  border: 0;
+  border-top: 2px solid var(--black);
+  border-bottom: 1px solid var(--gray-150);
+  border-radius: 0;
+  background: transparent;
+}
+.carrito-total-label {
+  flex: 0 0 auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--gray-700);
+}
+/* El total manda, pero sin gritar: antes llegaba a 2,2 rem (35 px) y en
+   móvil a 2,25 rem, que para un panel lateral es desproporcionado. */
+.carrito-total strong {
+  font-family: var(--font-body);
+  font-size: clamp(1.45rem, 6vw, 1.7rem);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--black);
+  /* Cifras de ancho fijo: el total no «bailan» al cambiar de $0 a $40.000 */
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  text-align: right;
+  white-space: nowrap;
+}
+.carrito-total strong.es-parcial {
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  font-style: italic;
+  font-weight: 600;
+  color: var(--gray-600);
+}
+/* Nota del total: qué falta confirmar por WhatsApp */
+.carrito-total-nota {
+  margin: -5px 0 15px;
+  color: var(--gray-600);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+}
+.carrito-total-nota[hidden] { display: none; }
+.carrito-enviar {
+  width: 100%;
+  min-height: 54px;
+  justify-content: center;
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(192, 39, 45, 0.18);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.carrito-enviar:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none;
+}
+.carrito-acciones-secundarias {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.carrito-copiar,
+.carrito-vaciar {
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--gray-200);
+  border-radius: 9px;
+  background: var(--white);
+  color: var(--gray-700);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.2s var(--ease), background 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.carrito-copiar:hover {
+  color: var(--black);
+  background: var(--gray-50);
+  border-color: var(--gray-300);
+}
+.carrito-vaciar:hover {
+  color: var(--accent-dark);
+  background: #fff7f7;
+  border-color: #e9b6b8;
+}
+.carrito-copiar:disabled,
+.carrito-vaciar:disabled { opacity: 0.45; cursor: default; background: var(--white); }
+
+/* Aviso flotante (agregar al carrito) */
+.carrito-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  /* Por encima del panel del carrito (1060): el aviso tiene que verse
+     aunque el pedido esté abierto. */
+  z-index: 1070;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: min(460px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border-radius: 999px;
+  background: var(--black);
+  color: var(--white);
+  font-size: 0.88rem;
+  box-shadow: var(--shadow);
+  transform: translate(-50%, 14px);
+  opacity: 0;
+  transition: transform 0.3s var(--ease-soft), opacity 0.3s var(--ease);
+}
+.carrito-toast[hidden] { display: none; }
+.carrito-toast.is-visible { transform: translate(-50%, 0); opacity: 1; }
+.carrito-toast-texto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.carrito-toast-accion {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--white);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.carrito-toast-accion:hover { background: var(--white); color: var(--black); }
+
+/* ==========================================================================
+   Tarjeta de producto: botón «Agregar al carrito»
+   ========================================================================== */
+.product-presentacion {
+  margin: -6px 0 8px;
+  color: var(--gray-600);
+  font-size: 0.84rem;
+  letter-spacing: 0.01em;
+  flex: 0 0 auto;
+}
+
+.btn-agregar {
+  margin-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  padding: 0.82em 1.25em;
+  border: 1px solid var(--gray-300);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background 0.25s var(--ease), color 0.25s var(--ease),
+    border-color 0.25s var(--ease), transform 0.2s var(--ease), box-shadow 0.25s var(--ease);
+}
+.btn-agregar .icon { width: 19px; height: 19px; }
+.btn-agregar:hover {
+  background: var(--black);
+  border-color: var(--black);
+  color: var(--white);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+.btn-agregar:active { transform: translateY(0) scale(0.985); }
+.btn-agregar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.btn-agregar.is-agregado {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--white);
+}
+
+/* ==========================================================================
+   Carrito — pantallas pequeñas
+   ========================================================================== */
+@media (max-width: 640px) {
+  .carrito-panel {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: auto;
+    max-height: 90vh;
+    max-height: 90dvh;
+    border-radius: 18px 18px 0 0;
+    transform: translateY(102%);
+    box-shadow: 0 -22px 56px rgba(18, 18, 18, 0.24);
+  }
+  .carrito-panel.is-abierto { transform: translateY(0); }
+  .carrito-cabecera { padding: 22px 18px 18px; }
+  .carrito-titulos h2 { font-size: 1.46rem; }
+  .carrito-lista { padding: 2px 18px 22px; }
+  .carrito-pie { padding: 16px 18px calc(18px + env(safe-area-inset-bottom)); }
+  .carrito-item {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 16px 0;
+  }
+  .carrito-item:first-child { padding-top: 14px; }
+  .carrito-item-foto { width: 64px; height: 64px; border-radius: 9px; }
+  .carrito-item-titulo { font-size: 0.96rem; }
+  .carrito-item-subtotal { font-size: 0.92rem; }
+  .carrito-toast { bottom: 18px; }
+
+  /* --- Objetivos táctiles cómodos en el dedo (móvil) --- */
+  .carrito-cerrar { width: 44px; height: 44px; }
+  .carrito-cantidad-boton { width: 42px; height: 42px; border-radius: 9px; font-size: 1.12rem; }
+  .carrito-cantidad-input { width: 56px; height: 42px; border-radius: 9px; }
+  .carrito-item-quitar { min-height: 40px; padding: 8px 8px; font-size: 0.8rem; }
+  .carrito-copiar,
+  .carrito-vaciar { min-height: 44px; font-size: 0.82rem; }
+
+  /* El total manda: en pantalla chica se lee un poco más grande, sin
+     desproporcionarse dentro de un panel que ocupa la pantalla. */
+  .carrito-total { padding: 15px 0 14px; }
+  .carrito-total-label { font-size: 0.72rem; }
+  .carrito-total strong { font-size: clamp(1.6rem, 7.5vw, 1.9rem); }
+  .carrito-total-nota { font-size: 0.78rem; }
+
+  /* Con el pedido abierto, el aviso («Pedido copiado») sube: si queda abajo
+     tapa el botón de enviar. */
+  body.carrito-abierto .carrito-toast {
+    bottom: auto;
+    top: calc(14px + env(safe-area-inset-top));
+  }
+}
+
+/* El buscador: 16 px en pantalla chica (con menos, iOS hace zoom al tocar). */
+@media (max-width: 640px) {
+  .catalog-search-input { font-size: 1rem; }
+  .catalog-search-clear { width: 34px; height: 34px; }
+}
+
+/* Sin movimiento cuando el sistema lo pide */
+@media (prefers-reduced-motion: reduce) {
+  .carrito-panel,
+  .carrito-fondo,
+  .carrito-toast,
+  .carrito-contador,
+  .btn-agregar,
+  .carrito-item {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

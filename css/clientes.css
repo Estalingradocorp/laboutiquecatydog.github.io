@@ -1,0 +1,890 @@
+/* ==========================================================================
+   La Boutique Cat & Dog — Estilos de la página “Nuestros clientes”
+   --------------------------------------------------------------------------
+   Minimalista, moderno y sobrio: fondo crudo, líneas finas, mucho aire y
+   una sola señal de color (el rojo de la Boutique). Todo el diseño es
+   responsive (320 px en adelante) y respeta prefers-reduced-motion.
+   ========================================================================== */
+
+:root {
+  --cl-tinta: #16161a;
+  --cl-tinta-suave: #55545c;
+  --cl-linea: rgba(22, 22, 26, 0.12);
+  --cl-linea-fuerte: rgba(22, 22, 26, 0.22);
+  --cl-fondo: #fbfaf8;
+  --cl-fondo-2: #f3f1ed;
+  --cl-blanco: #ffffff;
+  --cl-acento: #b5372f;
+  --cl-radio: 18px;
+  --cl-radio-s: 12px;
+  --cl-sombra: 0 18px 44px rgba(22, 22, 26, 0.09);
+}
+
+.pagina-clientes {
+  background: var(--cl-fondo);
+  color: var(--cl-tinta);
+}
+
+/* ------------------------------- Header --------------------------------- */
+.cl-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(251, 250, 248, 0.9);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--cl-linea);
+}
+
+.cl-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 68px;
+  padding-block: 10px;
+}
+
+.cl-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+  flex: 0 0 auto;
+}
+
+.cl-brand-logo {
+  width: 38px;
+  height: 38px;
+  object-fit: cover;
+  /* Círculo como el encabezado de la portada: el logo se muestra igual
+     en las dos páginas. El logo es cuadrado, así que llena el círculo. */
+  border-radius: 50%;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--cl-blanco);
+  border: 1px solid var(--cl-linea);
+}
+
+.cl-brand-nombre {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.12rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.cl-brand-nombre em {
+  font-style: normal;
+  color: var(--cl-acento);
+}
+
+.cl-nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cl-nav-link {
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: var(--cl-tinta-suave);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.cl-nav-link:hover,
+.cl-nav-link:focus-visible {
+  color: var(--cl-tinta);
+}
+
+/* -------------------------------- Hero ---------------------------------- */
+.cl-main {
+  min-height: 60vh;
+}
+
+/* La portada de la página es una banda, no un bloque de aire: degradado
+   suave de fondo, alto compacto y el título pegado al carril. Antes tenía
+   hasta 104 px de padding arriba y la página empezaba “blanca”. */
+.cl-hero {
+  padding-block: clamp(26px, 4.6vw, 54px) clamp(20px, 3.4vw, 38px);
+  background: linear-gradient(180deg, var(--cl-fondo-2) 0%, var(--cl-fondo) 82%);
+  border-bottom: 1px solid var(--cl-linea);
+}
+
+.cl-hero-caja {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px clamp(24px, 4vw, 56px);
+  max-width: 1120px;
+}
+
+.cl-hero-copia {
+  min-width: 0;
+  max-width: 60ch;
+}
+
+.cl-hero h1 {
+  margin: 0 0 14px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(2rem, 5.6vw, 3.2rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+
+.cl-intro {
+  margin: 0;
+  max-width: 52ch;
+  font-size: clamp(0.98rem, 2.2vw, 1.1rem);
+  line-height: 1.6;
+  color: var(--cl-tinta-suave);
+}
+
+/* El sello (año de la historia más antigua): un detalle, no un bloque.
+   Se apoya abajo a la derecha, contra el título. */
+.cl-sello {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 7px 15px 8px;
+  border: 1px solid var(--cl-linea-fuerte);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--cl-tinta-suave);
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+/* ---------------------------- El recorrido ------------------------------- */
+/* La página no es una grilla: es un camino vertical. Cada historia publicada
+   es una estación, alternada a izquierda y derecha, y una línea continua las
+   conecta dibujándose al hacer scroll. La línea la mide y la dibuja
+   js/cliente-senda.js sobre el contenido real, nunca con posiciones fijas. */
+.cl-seccion {
+  padding-block: clamp(20px, 3.2vw, 34px) clamp(44px, 7vw, 84px);
+}
+
+.cl-tray-cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: clamp(26px, 4vw, 48px);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--cl-linea);
+}
+
+.cl-tray-titulo {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(1.25rem, 3vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.cl-contador {
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cl-tinta-suave);
+}
+
+/* El contenedor del camino: de él se miden las dimensiones reales que terminan
+   en el viewBox del SVG. El gutter es el corredor por donde pasa la curva. */
+.cl-recorrido {
+  position: relative;
+  --cl-gutter: clamp(48px, 9vw, 150px);
+  --cl-canal: 44px;
+}
+
+.cl-estaciones {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(56px, 7vw, 104px);
+}
+
+/* ------------------------------- El camino ------------------------------- */
+/* Una sola capa de dibujo, detrás de las tarjetas y sin capturar eventos. */
+.cl-senda {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+.cl-senda-base,
+.cl-senda-roja {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.cl-senda-base { stroke: var(--cl-linea-fuerte); }
+.cl-senda-roja { stroke: var(--cl-acento); }
+
+/* Nodo de cada estación: un punto discreto que se enciende al llegar la
+   lectura. Sin halos ni pulsos permanentes. */
+.cl-senda-nodo {
+  fill: var(--cl-fondo);
+  stroke: var(--cl-linea-fuerte);
+  stroke-width: 1.4;
+  opacity: 0.45;
+  transition: opacity 0.4s ease, fill 0.4s ease, stroke 0.4s ease;
+}
+.cl-senda-nodo.es-dibujado {
+  fill: var(--cl-acento);
+  stroke: var(--cl-acento);
+  opacity: 1;
+}
+.cl-senda-nodo.es-activo {
+  stroke-width: 2.4;
+}
+.cl-senda-cabeza {
+  fill: var(--cl-acento);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+/* ------------------------------ Las estaciones --------------------------- */
+.cl-estacion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--cl-gutter) minmax(0, 1fr);
+  align-items: center;
+  transition:
+    opacity 0.6s ease var(--reveal-delay, 0s),
+    transform 0.65s cubic-bezier(0.22, 0.9, 0.25, 1) var(--reveal-delay, 0s);
+}
+/* La tarjeta sólo se oculta si el motor del camino está presente (o sea, si
+   ya se insertó el SVG). Si ese script no llegara a cargar, las historias se
+   ven igual: la información nunca queda atrás de una animación. */
+.cl-recorrido:has(> .cl-senda) .cl-estacion {
+  opacity: 0;
+  transform: translateY(18px);
+}
+.cl-recorrido:has(> .cl-senda) .cl-estacion.in-view {
+  opacity: 1;
+  transform: none;
+}
+
+/* La alternancia es una regla (par/impar), no posiciones programadas. */
+.cl-estacion:nth-child(odd) .cl-estacion-cuerpo { grid-column: 1; }
+.cl-estacion:nth-child(even) .cl-estacion-cuerpo { grid-column: 3; }
+
+.cl-estacion-cuerpo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* El bloque de la foto. Tiene su propio ancho (la foto manda, pero no se
+   come la columna) y es el punto de anclaje del camino: la curva se mide
+   contra esta caja, no contra la columna. */
+.cl-estacion-media {
+  position: relative;
+  max-width: 320px;
+}
+
+/* Las estaciones pares llevan la foto en disco y el texto al costado: es lo
+   que rompe el ritmo de "tarjeta que se repite". */
+.cl-estacion:nth-child(even) .cl-estacion-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  gap: clamp(18px, 2.4vw, 30px);
+  align-items: center;
+}
+.cl-estacion:nth-child(even) .cl-estacion-media { max-width: 240px; }
+.cl-estacion:nth-child(even) .cl-estacion-texto { padding-top: 0; }
+
+/* --- La foto, protagonista --- */
+.cl-estacion-foto {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.cl-estacion-foto:focus-visible {
+  outline: 2px solid var(--cl-acento);
+  outline-offset: 6px;
+  border-radius: 24px;
+}
+
+.cl-estacion-marco {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--cl-fondo-2);
+  aspect-ratio: 4 / 5;
+  box-shadow:
+    0 1px 2px rgba(22, 22, 26, 0.04),
+    0 18px 40px -22px rgba(22, 22, 26, 0.28);
+}
+/* Impares: ventana en arco. Pares: disco. Nunca un rectángulo neutro. */
+.cl-estacion:nth-child(odd) .cl-estacion-marco {
+  border-radius: 999px 999px 18px 18px;
+}
+.cl-estacion:nth-child(even) .cl-estacion-marco {
+  border-radius: 50%;
+  aspect-ratio: 1;
+}
+.cl-estacion-marco img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s cubic-bezier(0.22, 0.9, 0.25, 1);
+}
+.cl-estacion-foto:hover .cl-estacion-marco img,
+.cl-estacion-foto:focus-visible .cl-estacion-marco img {
+  transform: scale(1.03);
+}
+
+.cl-estacion-insignia {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(251, 250, 248, 0.92);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cl-tinta);
+}
+
+/* --- Disco de estación --- */
+/* El número va del lado del camino: en las impares el camino pasa a la
+   derecha de la foto, en las pares a la izquierda. Así el número y el nodo
+   de la curva quedan juntos. */
+.cl-estacion-numeral {
+  position: absolute;
+  z-index: 2;
+  bottom: -16px;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cl-blanco);
+  border: 1px solid var(--cl-linea);
+  box-shadow: 0 6px 18px -8px rgba(22, 22, 26, 0.25);
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--cl-tinta-suave);
+  transition: background 0.4s ease, color 0.4s ease, border-color 0.4s ease;
+}
+.cl-estacion:nth-child(odd) .cl-estacion-numeral { right: -14px; }
+.cl-estacion:nth-child(even) .cl-estacion-numeral { left: -14px; }
+.cl-estacion.es-activa .cl-estacion-numeral {
+  background: var(--cl-acento);
+  border-color: var(--cl-acento);
+  color: #fff;
+}
+
+/* La fecha no se superpone a la foto: vive en la línea de datos de la
+   tarjeta (día, mes, año y tipo). La foto queda limpia: es la protagonista
+   y nada la tapa. */
+
+/* --- La información, en voz baja --- */
+.cl-estacion-texto {
+  padding-top: 24px;
+  max-width: 42ch;
+}
+.cl-estacion-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cl-tinta-suave);
+}
+.cl-estacion-sep { opacity: 0.45; }
+.cl-estacion-nombre {
+  margin: 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.cl-estacion-mascota {
+  margin: 4px 0 0;
+  font-size: 1rem;
+  color: var(--cl-tinta-suave);
+}
+.cl-estacion-frase {
+  margin: 14px 0 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: var(--cl-tinta-suave);
+}
+.cl-estacion-productos {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.cliente-chip {
+  display: inline-block;
+  padding: 4px 10px;
+  border: 1px solid var(--cl-linea);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.6);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--cl-tinta-suave);
+}
+.cliente-chip.es-mas { border-style: dashed; }
+
+/* --- La invitación al clic --- */
+.cl-estacion-ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--cl-tinta);
+}
+.cl-estacion-ver-flecha {
+  position: relative;
+  width: 22px;
+  height: 1px;
+  background: var(--cl-acento);
+  transition: transform 0.3s ease;
+}
+.cl-estacion-ver-flecha::before,
+.cl-estacion-ver-flecha::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  width: 7px;
+  height: 1px;
+  background: var(--cl-acento);
+  transform-origin: right center;
+}
+.cl-estacion-ver-flecha::before { transform: rotate(40deg); }
+.cl-estacion-ver-flecha::after { transform: rotate(-40deg); }
+.cl-estacion-cuerpo:hover .cl-estacion-ver-flecha { transform: translateX(4px); }
+
+/* --------------------- Versión compacta (portada/panel) ------------------ */
+/* La franja de la portada es una versión corta del mismo recorrido: canal a la
+   izquierda para la curva y, en cada estación, la foto a un lado y el texto al
+   otro, para que la franja no se haga larga.
+
+   Ojo con la especificidad: las reglas base del recorrido usan
+   ".cl-estacion:nth-child(odd|even) …" (tres clases), así que acá los
+   selectores del mini tienen que ser igual de específicos o la base gana y
+   la tarjeta queda aplastada contra el canal. */
+.cl-recorrido-mini .cl-estaciones { gap: 28px; }
+.cl-recorrido-mini .cl-estacion {
+  grid-template-columns: var(--cl-canal) minmax(0, 1fr);
+}
+.cl-recorrido-mini .cl-estacion:nth-child(odd) .cl-estacion-cuerpo,
+.cl-recorrido-mini .cl-estacion:nth-child(even) .cl-estacion-cuerpo {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 118px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+.cl-recorrido-mini .cl-estacion:nth-child(odd) .cl-estacion-marco,
+.cl-recorrido-mini .cl-estacion:nth-child(even) .cl-estacion-marco {
+  border-radius: 999px 999px 14px 14px;
+  aspect-ratio: 4 / 5;
+}
+.cl-recorrido-mini .cl-estacion:nth-child(odd) .cl-estacion-media,
+.cl-recorrido-mini .cl-estacion:nth-child(even) .cl-estacion-media {
+  max-width: none;
+}
+.cl-recorrido-mini .cl-estacion-numeral {
+  width: 34px;
+  height: 34px;
+  right: auto;
+  left: -12px;
+  bottom: -10px;
+  font-size: 0.78rem;
+}
+.cl-recorrido-mini .cl-estacion-texto { padding-top: 0; }
+.cl-recorrido-mini .cl-estacion-meta { font-size: 0.66rem; margin-bottom: 4px; }
+.cl-recorrido-mini .cl-estacion-nombre { font-size: 1.2rem; }
+.cl-recorrido-mini .cl-estacion-mascota { font-size: 0.85rem; }
+.cl-recorrido-mini .cl-estacion-frase { display: none; }
+.cl-recorrido-mini .cl-estacion-productos { display: none; }
+.cl-recorrido-mini .cl-estacion-ver { margin-top: 8px; font-size: 0.76rem; }
+
+@media (max-width: 560px) {
+  .cl-recorrido-mini .cl-estacion:nth-child(odd) .cl-estacion-cuerpo,
+  .cl-recorrido-mini .cl-estacion:nth-child(even) .cl-estacion-cuerpo {
+    grid-template-columns: minmax(0, 92px) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .cl-recorrido-mini .cl-estacion-nombre { font-size: 1.05rem; }
+}
+
+/* --------------------------- Vacío / más -------------------------------- */
+.cl-vacio {
+  margin: 40px 0 0;
+  padding: 42px 24px;
+  border: 1px dashed var(--cl-linea-fuerte);
+  border-radius: var(--cl-radio);
+  text-align: center;
+  color: var(--cl-tinta-suave);
+}
+
+.cl-mas-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 40px;
+}
+
+.cl-mas {
+  min-width: 210px;
+}
+
+.cl-error {
+  margin: 32px 0 0;
+  padding: 14px 18px;
+  border-radius: var(--cl-radio-s);
+  background: rgba(181, 55, 47, 0.08);
+  color: var(--cl-acento);
+}
+
+/* -------------------------------- Visor --------------------------------- */
+.cl-visor {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 3vw, 40px);
+}
+
+.cl-visor[hidden] {
+  display: none;
+}
+
+.cl-visor-fondo {
+  position: absolute;
+  inset: 0;
+  background: rgba(16, 16, 18, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.cl-visor-caja {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 38px);
+  width: min(960px, 100%);
+  max-height: min(88vh, 820px);
+  overflow: auto;
+  padding: clamp(18px, 3vw, 30px);
+  background: var(--cl-fondo);
+  border-radius: var(--cl-radio);
+  box-shadow: var(--cl-sombra);
+}
+
+.cl-visor-media {
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--cl-radio-s);
+  background: var(--cl-fondo-2);
+  aspect-ratio: 4 / 5;
+}
+
+.cl-visor-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cl-visor-texto {
+  align-self: center;
+}
+
+.cl-visor-tipo {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--cl-acento);
+}
+
+.cl-visor-texto h2 {
+  margin: 8px 0 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(1.6rem, 4vw, 2.3rem);
+  line-height: 1.12;
+}
+
+.cl-visor-mascota {
+  margin: 6px 0 0;
+  color: var(--cl-tinta-suave);
+}
+
+.cl-visor-testimonio {
+  margin: 18px 0 0;
+  padding-left: 16px;
+  border-left: 2px solid var(--cl-acento);
+  font-size: 1.04rem;
+  line-height: 1.6;
+  color: var(--cl-tinta-suave);
+}
+
+.cl-visor-productos {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--cl-linea);
+}
+
+.cl-visor-productos-rotulo {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--cl-tinta-suave);
+}
+
+.cl-visor-productos-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.cl-visor-productos-link {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--cl-acento);
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+}
+
+.cl-visor-posicion {
+  margin: 20px 0 0;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  color: var(--cl-tinta-suave);
+}
+
+.cl-visor-cerrar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--cl-linea);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--cl-tinta);
+  cursor: pointer;
+}
+
+.cl-visor-cerrar svg {
+  width: 20px;
+  height: 20px;
+}
+
+.cl-visor-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--cl-linea);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--cl-tinta);
+  cursor: pointer;
+}
+
+.cl-visor-nav svg {
+  width: 22px;
+  height: 22px;
+}
+
+.cl-visor-nav.es-prev { left: 10px; }
+.cl-visor-nav.es-next { right: 10px; }
+
+.cl-visor-cerrar:hover,
+.cl-visor-nav:hover {
+  background: #fff;
+  border-color: var(--cl-tinta);
+}
+
+/* -------------------------------- Pie ----------------------------------- */
+.cl-footer {
+  border-top: 1px solid var(--cl-linea);
+  background: var(--cl-fondo-2);
+}
+
+.cl-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  padding-block: 26px;
+  font-size: 0.88rem;
+  color: var(--cl-tinta-suave);
+}
+
+.cl-footer-inner p {
+  margin: 0;
+}
+
+.cl-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cl-footer-links a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.cl-footer-links a:hover {
+  color: var(--cl-tinta);
+  border-bottom-color: currentColor;
+}
+
+
+/* ------------------------------ Responsive ------------------------------ */
+@media (max-width: 899px) {
+  .cl-recorrido { --cl-gutter: clamp(34px, 6vw, 72px); }
+  /* En tablet el disco pasa arriba del texto: al costado quedaba angosto. */
+  .cl-estacion:nth-child(even) .cl-estacion-cuerpo {
+    display: flex;
+    flex-direction: column;
+  }
+  .cl-estacion:nth-child(even) .cl-estacion-marco { max-width: 260px; }
+  .cl-estacion:nth-child(even) .cl-estacion-texto { padding-top: 24px; }
+  .cl-estacion-numeral { width: 42px; height: 42px; font-size: 0.9rem; }
+}
+
+@media (max-width: 860px) {
+  /* El sello deja de flotar a la derecha y pasa bajo el título. */
+  .cl-hero-caja {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 720px) {
+  .cl-visor-caja {
+    grid-template-columns: 1fr;
+    max-height: 92vh;
+  }
+  .cl-visor-media { aspect-ratio: 4 / 3; }
+  .cl-visor-nav {
+    top: auto;
+    bottom: 12px;
+    transform: none;
+  }
+  .cl-visor-nav.es-prev { left: 12px; }
+  .cl-visor-nav.es-next { right: 12px; }
+}
+
+@media (max-width: 599px) {
+  /* Una sola columna de tarjetas con el canal de la curva a la izquierda. */
+  .cl-estacion { grid-template-columns: var(--cl-canal) minmax(0, 1fr); }
+  .cl-estacion:nth-child(odd) .cl-estacion-cuerpo,
+  .cl-estacion:nth-child(even) .cl-estacion-cuerpo { grid-column: 2; }
+
+  /* La foto vuelve a ser protagonista a lo ancho: el disco se convierte en el
+     mismo arco que las demás, y el disco de estación queda DENTRO de la
+     tarjeta para no generar desborde horizontal. */
+  .cl-estacion-media,
+  .cl-estacion:nth-child(even) .cl-estacion-media { max-width: none; }
+  .cl-estacion:nth-child(even) .cl-estacion-marco {
+    border-radius: 999px 999px 18px 18px;
+    aspect-ratio: 4 / 5;
+    max-width: none;
+  }
+  .cl-estacion-numeral,
+  .cl-estacion:nth-child(odd) .cl-estacion-numeral,
+  .cl-estacion:nth-child(even) .cl-estacion-numeral {
+    right: 12px;
+    left: auto;
+    bottom: -14px;
+  }
+  .cl-estaciones { gap: 56px; }
+}
+
+@media (max-width: 420px) {
+  .cl-header-inner {
+    min-height: 60px;
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  /* En pantallas muy chicas el encabezado pasa a dos filas: marca arriba,
+     acciones abajo (así el nombre no se parte en tres líneas). */
+  .cl-nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .cl-brand-nombre { font-size: 1rem; }
+  .cl-nav-link { font-size: 0.86rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Sin movimiento no hay coreografía: todo aparece ya puesto y en su sitio,
+     y el camino queda dibujado completo (js/cliente-senda.js). */
+  .cl-estacion,
+  .cl-estacion-marco img,
+  .cl-estacion-numeral,
+  .cl-estacion-ver-flecha,
+  .cl-senda-nodo,
+  .cl-senda-cabeza {
+    transition: none !important;
+    animation: none !important;
+  }
+  .cl-recorrido:has(> .cl-senda) .cl-estacion {
+    opacity: 1;
+    transform: none;
+  }
+  .cl-senda-cabeza { display: none; }
+  .cl-senda-nodo {
+    opacity: 1;
+    fill: var(--cl-acento);
+    stroke: var(--cl-acento);
+  }
+}

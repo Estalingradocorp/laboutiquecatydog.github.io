@@ -20,26 +20,48 @@ const RAIZ = path.resolve(__dirname, "..");
 /* Archivos whose content defines the version (the ones served with ?v=) */
 const ASSETS = [
   "css/styles.css",
+  "css/clientes.css",
+  "js/precio.js",
+  "js/carrito.js",
   "js/render.js",
   "js/main.js",
+  "js/clientes.js",
+  "js/cliente-tarjeta.js",
+  "js/cliente-senda.js",
+  "js/clientes-portada.js",
   "admin/editor.css",
   "admin/editor-form.js",
   "admin/editor-inline.js",
   "admin/editor-media.js",
+  "admin/editor-carrito.js",
+  "admin/editor-clientes.js",
   "admin/editor.js"
 ];
 
-const HTML = ["index.html", path.join("admin", "editor.html")];
+const HTML = [
+  "index.html",
+  path.join("clientes", "index.html"),
+  path.join("admin", "editor.html")
+];
 
 /* References that get ?v= (path in the HTML -> file in the repo) */
 const REFERENCIAS = {
   "css/styles.css": "css/styles.css",
+  "css/clientes.css": "css/clientes.css",
+  "js/precio.js": "js/precio.js",
+  "js/carrito.js": "js/carrito.js",
   "js/render.js": "js/render.js",
   "js/main.js": "js/main.js",
+  "js/clientes.js": "js/clientes.js",
+  "js/cliente-tarjeta.js": "js/cliente-tarjeta.js",
+  "js/cliente-senda.js": "js/cliente-senda.js",
+  "js/clientes-portada.js": "js/clientes-portada.js",
   "editor.css": "admin/editor.css",
   "editor-form.js": "admin/editor-form.js",
   "editor-inline.js": "admin/editor-inline.js",
   "editor-media.js": "admin/editor-media.js",
+  "editor-carrito.js": "admin/editor-carrito.js",
+  "editor-clientes.js": "admin/editor-clientes.js",
   "editor.js": "admin/editor.js"
 };
 

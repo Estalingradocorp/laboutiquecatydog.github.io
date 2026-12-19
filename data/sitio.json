@@ -1,6 +1,6 @@
 {
   "marca": {
-    "logo": "assets/img/logo.png",
+    "logo": "assets/img/logo-b00865.png",
     "logoAlt": "Logotipo de La Boutique Cat & Dog",
     "nombre": "La Boutique",
     "nombreSecundario": "Cat & Dog",
@@ -49,6 +49,10 @@
       "ancla": "#nosotros"
     },
     {
+      "texto": "Clientes",
+      "ancla": "#clientes"
+    },
+    {
       "texto": "Contacto",
       "ancla": "#contacto"
     }
@@ -71,5 +75,9 @@
   "seo": {
     "titulo": "La Boutique Cat & Dog | Tienda de mascotas en Salta",
     "descripcion": "Tienda de mascotas en Salta: alimento, accesorios y productos de cuidado para perros y gatos. Escribinos por WhatsApp y consultá marcas y disponibilidad en el local."
+  },
+  "pedidos": {
+    "mensajeIntro": "Hola, quiero realizar el siguiente pedido:",
+    "mensajeCierre": "¿Me confirmás disponibilidad, precio final y forma de entrega? Gracias."
   }
 }
