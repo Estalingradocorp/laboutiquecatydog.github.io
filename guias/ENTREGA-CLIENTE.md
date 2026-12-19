@@ -6,7 +6,7 @@
 > vigente era `main` en `f3f3f8a` con assets `?v=1cbf82d2` (logo anterior `assets/img/logo.png`, sin
 > carrito, sin `/clientes/` y sin `data/clientes.json`). La referencia anterior a `?v=3a9f2dd7` como versión
 > publicada era errónea: esa tanda nunca estuvo en `main`.
-> **La actualización del 2026-12-19 publica todo el árbol local con `?v=6195ef77`:** la tanda del
+> **La actualización del 2026-12-19 publica todo el árbol local con `?v=242e31de`:** la tanda del
 > 2026-11-18/22 (carrito de pedidos, buscador nuevo, panel moderno, precios y accesibilidad), la subpágina
 > `/clientes/` y la pestaña «Clientes» (con `data/clientes.json` en `historias: []`, «Clientes» oculto en el
 > menú y `/clientes/` en estado vacío), el logo definitivo `logo-b00865.png` (300×300), «Datos del local»
@@ -208,7 +208,7 @@ La web ahora tiene un **carrito**: cada producto tiene un botón **«Agregar al 
 
 **Para el cliente:** el **precio es opcional**: si un producto no tiene precio cargado, el carrito conserva el texto que haya o muestra «precio a consultar». El total suma solo importes conocidos y aclara abajo cuántos quedan por confirmar; si ninguno es conocido, dice «A confirmar». El sistema nunca inventa un importe. El texto con el que se abre el pedido se edita en **«Datos del local» → «Mensaje general de pedidos por WhatsApp»**, con vista previa.
 
-> **Estado:** esta mejora está probada y **publicada el 2026-12-19** (assets `?v=6195ef77`). Antes estaba
+> **Estado:** esta mejora está probada y **publicada el 2026-12-19** (assets `?v=242e31de`). Antes estaba
 > solo en local: la tanda del 2026-11-22 nunca llegó a `main` (que seguía en `f3f3f8a` / `?v=1cbf82d2`, sin
 > `js/carrito.js` ni `js/precio.js`). La revisión final corrigió la confirmación de cambios de precio, los
 > identificadores al duplicar secciones, la persistencia, la vista previa y la accesibilidad; la publicación

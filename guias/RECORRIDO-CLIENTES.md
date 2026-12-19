@@ -2,7 +2,7 @@
 
 > Documento interno (`guias/` no se publica). Aprobado 2026-12-08; implementado en local el 2026-12-09;
 > documentación detallada al **2026-12-10**.
-> **Estado (2026-12-19):** publicado en `main` con assets `?v=6195ef77` en la actualización del
+> **Estado (2026-12-19):** publicado en `main` con assets `?v=242e31de` en la actualización del
 > 2026-12-19 (antes estuvo solo en local, sin commit ni push). Sustituye al carril horizontal de `ESTADO-ACTUAL.md` §9.3.
 > Se conservan: datos, reglas de publicación, visor, API `BQClientesWeb`, panel y el resto del sitio.
 
@@ -384,8 +384,8 @@ Detalle completo: `guias/ESTADO-ACTUAL.md` §9.11.
 
 ## 17. Nota de estado (2026-12-19)
 
-- **Publicación:** el recorrido, la subpágina `/clientes/`, la franja de portada y la pestaña «Clientes» del panel **se publicaron en `main` el 2026-12-19** con assets `?v=6195ef77`. Antes de esa fecha `main` seguía en `f3f3f8a` (`?v=1cbf82d2`), sin `/clientes/` ni `data/clientes.json` (ambos respondían 404); la referencia previa a `?v=3a9f2dd7` como publicación vigente era errónea.
+- **Publicación:** el recorrido, la subpágina `/clientes/`, la franja de portada y la pestaña «Clientes» del panel **se publicaron en `main` el 2026-12-19** con assets `?v=242e31de`. Antes de esa fecha `main` seguía en `f3f3f8a` (`?v=1cbf82d2`), sin `/clientes/` ni `data/clientes.json` (ambos respondían 404); la referencia previa a `?v=3a9f2dd7` como publicación vigente era errónea.
 - **Eyebrow del hero:** cambió luego de `Tienda para mascotas` a **`Todo para ellos.`** (`data/pagina.json`); lo demás de §16 sigue vigente.
 - **Logo de marca:** pasó de `logo-marca.png` (600×600) a `assets/img/logo-b00865.png` (300×300) en `manifest.json`, `clientes/index.html`, `admin/editor.html`, `js/main.js` y `data/sitio.json`; `logo-marca.png` queda sin uso y sin commitear.
 - **Historias:** `data/clientes.json` quedó con `historias: []` (las 4 de prueba se respaldaron en `_backup/clientes-prueba-2026-12-19.json`). Mientras no haya historias publicables, el enlace «Clientes» se oculta en cabecera y pie, la franja de la portada no se dibuja y `/clientes/` muestra el estado vacío («Todavía no hay historias publicadas. Volvé pronto.», contador «0 historias»).
-- **Assets:** `?v=6195ef77` en `index.html`, `clientes/index.html` y `admin/editor.html` (la publicación anterior estaba en `?v=1cbf82d2`). El Worker de Cloudflare no se redesplegó.
+- **Assets:** `?v=242e31de` en `index.html`, `clientes/index.html` y `admin/editor.html` (la publicación anterior estaba en `?v=1cbf82d2`). El Worker de Cloudflare no se redesplegó.

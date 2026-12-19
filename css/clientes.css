@@ -4,6 +4,8 @@
    Minimalista, moderno y sobrio: fondo crudo, líneas finas, mucho aire y
    una sola señal de color (el rojo de la Boutique). Todo el diseño es
    responsive (320 px en adelante) y respeta prefers-reduced-motion.
+   Nota de publicación (2026-12-19): el ?v= se calcula con el contenido
+   de los assets mediante tools/actualizar-version.js.
    ========================================================================== */
 
 :root {

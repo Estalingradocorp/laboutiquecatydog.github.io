@@ -10,7 +10,7 @@
   "theme_color": "#121212",
   "icons": [
     {
-      "src": "assets/img/logo-b00865.png",
+      "src": "assets/img/logo-b00865.png?v=2",
       "sizes": "300x300",
       "type": "image/png",
       "purpose": "any"

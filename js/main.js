@@ -983,7 +983,7 @@
           name: nombre,
           description: descripcion,
           url: origen + "/",
-          logo: origen + "/" + String(m.logo || "assets/img/logo-b00865.png"),
+          logo: origen + "/" + String(m.logo || "assets/img/logo-b00865.png?v=2"),
           image: origen + "/assets/img/og-image.jpg",
           priceRange: "$",
           telephone: "+" + String(neg.whatsapp).replace(/[^0-9]/g, ""),

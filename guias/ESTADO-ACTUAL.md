@@ -1,7 +1,7 @@
 # Estado actual del proyecto — informe para revisión
 
 > **Documento interno** (no se publica en la web: `guias/` está excluido de la publicación y bloqueado en `robots.txt`).
-> Última actualización: **2026-12-19**. Estado del código: rama `main` del repo `Estalingradocorp/laboutiquecatydog.github.io`. **Esta actualización (2026-12-19) publica todo el árbol local con assets `?v=6195ef77`** (tanda 2026-11-18/22 —carrito, buscador y panel moderno—, «Nuestros clientes», panel por tareas, reconciliación de `data/pagina.json` y ajustes previos a publicar; ver §9.15 y §9.16). La publicación anterior —`main` en `f3f3f8a` (2026-12-07)— servía solo el sitio base con `?v=1cbf82d2`: **sin carrito, sin `/clientes/`, sin `data/clientes.json` y con el logo anterior**. La referencia previa a `?v=3a9f2dd7` como versión publicada era errónea: nunca estuvo en `main`.
+> Última actualización: **2026-12-19**. Estado del código: rama `main` del repo `Estalingradocorp/laboutiquecatydog.github.io`. **Esta actualización (2026-12-19) publica todo el árbol local con assets `?v=242e31de`** (tanda 2026-11-18/22 —carrito, buscador y panel moderno—, «Nuestros clientes», panel por tareas, reconciliación de `data/pagina.json` y ajustes previos a publicar; ver §9.15 y §9.16). La publicación anterior —`main` en `f3f3f8a` (2026-12-07)— servía solo el sitio base con `?v=1cbf82d2`: **sin carrito, sin `/clientes/`, sin `data/clientes.json` y con el logo anterior**. La referencia previa a `?v=3a9f2dd7` como versión publicada era errónea: nunca estuvo en `main`.
 > Corrección de estado (2026-12-19): la verificación contra GitHub y producción mostró que la tanda del 2026-11-18/22 nunca se había subido; las menciones históricas que la daban por publicada quedan corregidas por §9.16 y las notas de estado de este informe.
 > Cambios de este informe: se documentan los ajustes locales del 2026-11-25/26 (modo «Editar», tablero de productos, simulador aislado, rediseño minimalista del modal de producto y corrección de la copia pública “Todos los productos”), la **implementación local de “Nuestros clientes”** (subpágina `/clientes/` como trayectoria, franja en la portada y pestaña «Clientes» del panel, documentada en `guias/PLAN-NUESTROS-CLIENTES.md`), la **reorganización de la pestaña «Clientes» del panel** (2026-11-29: lista como trayectoria y ventana de edición con cabecera, dos columnas y pie fijo), las **correcciones de la pestaña «Datos del local»** (2026-12-01: barra sin partir la pantalla, tarjetas) y la **auditoría de QA + seguridad de cierre** del 2026-12-04 (sección 4.6 y 4.7), el **incidente del login del panel** del 2026-12-07 (sección 9.4), la **implementación local del recorrido vertical de Clientes** del 2026-12-09 (sección 9.5 y `guias/RECORRIDO-CLIENTES.md`) y la **tanda 1 del inicio** del 2026-12-10 (sección 9.6: sin typewriter, dots con área táctil real y textos ajustados; los datos del local se probaron en el hero y se retiraron) y el **rediseño minimalista de «Editar → Productos»** del 2026-12-12 (sección 9.7: resumen en una línea, ajustes sin tarjetas y etiquetas compactas) y el **botón «Ordenar» de las etiquetas** del 2026-12-14 (sección 9.7.1), el **logo cuadrado y con redondeo consistente** del 2026-12-15 (sección 9.8), la **reorganización de «Datos del local» por tareas** del 2026-12-15 (sección 9.9) y la **reorganización de las secciones de la portada por tareas** del 2026-12-16 (sección 9.10: portada, categorías, clientes, imagen y texto y contacto; Productos queda intacto), con la **reconciliación local de `data/pagina.json`** respecto de `origin/main` (sección 9.11) y la **pulida de «Editar → Productos»** del 2026-12-17 (sección 9.12: mismo lenguaje de bloques por tareas que el resto, sin cambiar funciones ni claves) y la **revisión previa a publicar** del 2026-12-17 (sección 9.13: caché de Cloudflare, Worker y archivos nuevos) la **revisión de comunicación panel ↔ página** del 2026-12-17 (sección 9.14: vista previa en vivo de WhatsApp, Maps, SEO, logo y WhatsApp en `/clientes/`) y los **ajustes previos a publicar** del 2026-12-19 (sección 9.15: texto del hero «Todo para ellos.», logo definitivo `logo-b00865.png`, «Clientes» oculto sin historias publicables, `data/clientes.json` limpio, fotos del modal corregidas, bordes blancos recortados y Worker local con límite de intentos y cabeceras de auth) y la **publicación y corrección de estado del 2026-12-19** (sección 9.16, que reemplaza las referencias previas a `?v=3a9f2dd7` y a la tanda 11-18/22 como ya publicada).
 > Para el detalle de cada cambio, día por día: `BITACORA.md`. Para el uso diario: `README.md`.
@@ -211,7 +211,7 @@ La web publicada y el panel se comprobaron con pruebas automáticas. Hasta el 20
 | `check-responsive.js` | **todas OK** | 360 / 768 / 1280 sin scroll horizontal, panel lateral vs. hoja móvil, **sincronización entre 2 pestañas**, pedido largo **sin recorte** + aviso + «Copiar el pedido» |
 | `check-admin-pedidos.js` | **todas OK** | Modo local, bloque de pedidos con vista previa en vivo, agrupación de campos, id no editable, campo `mensajeWhatsApp` oculto **pero conservado**, buscador del panel, guardar en carpeta y lectura desde la web, 0 errores JS |
 
-Regresiones existentes (`check-reg.js`, `check-gal4.js`, `check-pc4.js`): OK. `node --check` y JSON válidos en todos los archivos. En esa tanda los assets locales se versionaron con `?v=3a9f2dd7`; **nunca se subieron a `main`** (la producción seguía en `?v=1cbf82d2`). Todo se publica con `?v=6195ef77` el 2026-12-19.
+Regresiones existentes (`check-reg.js`, `check-gal4.js`, `check-pc4.js`): OK. `node --check` y JSON válidos en todos los archivos. En esa tanda los assets locales se versionaron con `?v=3a9f2dd7`; **nunca se subieron a `main`** (la producción seguía en `?v=1cbf82d2`). Todo se publica con `?v=242e31de` el 2026-12-19.
 
 **Cierre de la tanda — 2026-11-19 (se publica el 2026-12-19):** suite completa en verde sobre el servidor local `:8099`, con el sitio y el panel revisados además dentro del navegador de OpenCode (0 errores de consola en ambos):
 
@@ -228,7 +228,7 @@ Comprobaciones de contenido, medidas en el navegador: **total $40.000** con un p
 
 **Causa raíz del fallo intermitente de `check-reg.js` (no era un error del código):** quedaban ~220 procesos `msedge.exe --headless=new` huérfanos ocupando el puerto CDP fijo (9994); la prueba se conectaba a un navegador viejo cuyo perfil conservaba borradores acumulados y fotos de prueba ya borradas. Con el puerto libre y el perfil limpio: `REGRESION OK`. Se limpiaron los procesos headless de prueba (sin tocar el Edge normal), los perfiles temporales y los artefactos de imagen no referenciados.
 
-**Cierre de UI — 2026-11-21 (se publica el 2026-12-19):** total con sans serif profesional y cifras tabulares, filas de producto separadas por líneas, controles agrupados y acciones secundarias con superficies claras; capas del diálogo corregidas (fondo 1050, panel 1060, aviso 1070); botón flotante de WhatsApp oculto de inmediato al abrir el pedido; «Vaciar pedido» y «Cerrar» libres de superposiciones; controles táctiles de 44/42 px, campos de 16 px y panel móvil sin desbordes. La suite completa volvió a quedar en verde, con regresiones nuevas para el hit-testing de los botones y la experiencia a 360 px. En esa tanda los assets locales eran `?v=3a9f2dd7` (no llegaron a `main`); se publica con `?v=6195ef77`.
+**Cierre de UI — 2026-11-21 (se publica el 2026-12-19):** total con sans serif profesional y cifras tabulares, filas de producto separadas por líneas, controles agrupados y acciones secundarias con superficies claras; capas del diálogo corregidas (fondo 1050, panel 1060, aviso 1070); botón flotante de WhatsApp oculto de inmediato al abrir el pedido; «Vaciar pedido» y «Cerrar» libres de superposiciones; controles táctiles de 44/42 px, campos de 16 px y panel móvil sin desbordes. La suite completa volvió a quedar en verde, con regresiones nuevas para el hit-testing de los botones y la experiencia a 360 px. En esa tanda los assets locales eran `?v=3a9f2dd7` (no llegaron a `main`); se publica con `?v=242e31de`.
 
 **Revisión final — 2026-11-22 (tanda local; se publica el 2026-12-19):** se corrigieron la confirmación de cambios de precio (antes no se activaba en carritos normales), la generación global de ids al duplicar secciones, la conservación de precios de texto libre, el total «A confirmar» cuando no hay importes conocidos, el aviso de persistencia, la vista previa de solo lectura para el carrito, la restauración de foco al cambiar cantidades y la carrera al reabrir el panel. La publicación no modifica el Worker de Cloudflare.
 
@@ -243,7 +243,7 @@ Comprobaciones de contenido, medidas en el navegador: **total $40.000** con un p
 | `check-worker-local.mjs` | **TODAS OK** (2026-11-25) | Bundle del Worker: formulario 200, credenciales incorrectas 401 legible, credenciales correctas 302 y sin secretos embebidos |
 | `check-web-regresion.js` | **TODAS OK** | Catálogo con 11 productos, alta y persistencia del carrito público, vaciado y ausencia de scroll horizontal a 360/768/1280 px |
 
-Verificación manual/navegador 2026-11-26: modal de producto rediseñado abre correctamente, identificador compacto visible, sin overflow reportado en la inspección y consola sin errores; portada pública muestra “Todos los productos / Productos para tu mascota”. Capturas previas en `%TEMP%\\opencode\\panel-productos-toolbar\\` y `%TEMP%\\opencode\\panel-320\\`. Assets locales versionados en `?v=c4be8442` en esa fecha; la tanda quedó sin publicar entonces y se publicó el 2026-12-19 con `?v=6195ef77` (§9.16).
+Verificación manual/navegador 2026-11-26: modal de producto rediseñado abre correctamente, identificador compacto visible, sin overflow reportado en la inspección y consola sin errores; portada pública muestra “Todos los productos / Productos para tu mascota”. Capturas previas en `%TEMP%\\opencode\\panel-productos-toolbar\\` y `%TEMP%\\opencode\\panel-320\\`. Assets locales versionados en `?v=c4be8442` en esa fecha; la tanda quedó sin publicar entonces y se publicó el 2026-12-19 con `?v=242e31de` (§9.16).
 
 **Login publicado y dominio — verificado en solo lectura (2026-11-19):**
 
@@ -257,7 +257,7 @@ Verificación manual/navegador 2026-11-26: modal de producto rediseñado abre co
 | `http://` → `https://` | **301** (HTTPS forzado, activo) |
 | `www` → ápex | **301** (sin loops) |
 | Ápex y panel | **200** |
-| Versión de assets publicada | Hasta el 2026-12-07: `?v=1cbf82d2` (sitio base, sin carrito ni `/clientes/`). **Desde la actualización del 2026-12-19: `?v=6195ef77`** (todo el árbol local). La referencia previa a `?v=3a9f2dd7` como versión publicada era errónea: nunca estuvo en `main` |
+| Versión de assets publicada | Hasta el 2026-12-07: `?v=1cbf82d2` (sitio base, sin carrito ni `/clientes/`). **Desde la actualización del 2026-12-19: `?v=242e31de`** (todo el árbol local). La referencia previa a `?v=3a9f2dd7` como versión publicada era errónea: nunca estuvo en `main` |
 
 ---
 
@@ -287,7 +287,7 @@ Verificación manual/navegador 2026-11-26: modal de producto rediseñado abre co
 ### 6.1 Código y calidad
 
 - [x] ~~Migrar los borradores antiguos al abrir el panel~~ → **hecho el 2026-11-08** (`migrarDatos()`, ver §5).
-- [x] **Publicar la tanda del 2026-11-18/22** (carrito de pedidos, buscador nuevo, panel moderno y revisión final): **publicada en la actualización del 2026-12-19** con assets `?v=6195ef77`. La tanda nunca había estado en `main` (que seguía en `f3f3f8a` / `?v=1cbf82d2`); la referencia previa a `?v=3a9f2dd7` como versión publicada era errónea. La publicación en GitHub Pages **no toca el Worker de Cloudflare** (`CNAME` y `_config.yml` intactos; DNS/SSL/Worker fuera del repo).
+- [x] **Publicar la tanda del 2026-11-18/22** (carrito de pedidos, buscador nuevo, panel moderno y revisión final): **publicada en la actualización del 2026-12-19** con assets `?v=242e31de`. La tanda nunca había estado en `main` (que seguía en `f3f3f8a` / `?v=1cbf82d2`); la referencia previa a `?v=3a9f2dd7` como versión publicada era errónea. La publicación en GitHub Pages **no toca el Worker de Cloudflare** (`CNAME` y `_config.yml` intactos; DNS/SSL/Worker fuera del repo).
 - [x] **Worker: desplegar el mensaje del login incorrecto**. El bundle real de `tools/worker-editor.js` fue desplegado; las variables y secretos se conservaron y el POST incorrecto devuelve `401` HTML con el mensaje. El original está respaldado en `_backup/worker-password-2026-11-21/worker-editor.deployed-original.js`.
 - [x] **Tanda local 2026-11-25/26 publicada el 2026-12-19:** modo «Editar», tablero de productos, simulador aislado, rediseño minimalista del modal de producto, copia pública “Todos los productos” y **sección “Nuestros clientes”** (subpágina `/clientes/`, franja en la portada y pestaña «Clientes» del panel), junto con el recorrido vertical y los ajustes posteriores (§9.5–§9.15 y §9.16).
 - [x] **“Nuestros clientes” implementado y publicado el 2026-12-19:** subpágina `/clientes/` (`clientes/index.html`, `css/clientes.css`, `js/clientes.js`) **como trayectoria** (recorrido vertical en zigzag, la más antigua arriba), franja compacta en la portada (`js/render.js` + `js/main.js`) y pestaña **«Clientes»** del panel (`admin/editor-clientes.js`), con `data/clientes.json` como tercer documento de primera clase (borrador, historial, copias, versiones, conflictos y publicación). Regla de publicación: **aprobada + visible + con consentimiento + foto + texto alternativo**. Con `historias: []`, el enlace «Clientes» se oculta y `/clientes/` muestra el estado vacío con contador «0 historias»; `/clientes/` ya está en `sitemap.xml`.
@@ -366,13 +366,13 @@ Verificación manual/navegador 2026-11-26: modal de producto rediseñado abre co
 |---|---|
 | Rama de publicación | `main` (protegida: no se permite force-push ni borrado) |
 | Último commit | Hasta el 2026-12-07: `origin/main` en `f3f3f8a` (sólo `data/pagina.json`). `HEAD` local estaba en `2a1d4c4` (1 commit detrás, árbol reconciliado, §9.11). **Actualización 2026-12-19:** se avanzó `main` a `f3f3f8a` conservando el árbol local y se publicó esta actualización (ver §9.16; hash del commit en la bitácora) |
-| Commits recientes | `12-19` actualización (todo el árbol local, `?v=6195ef77`) · `f3f3f8a` edición del cliente (2026-12-07) · `2a1d4c4` documentación de fotos múltiples (2026-11-10) · `6d92813` merge del panel del cliente · `c37ed09` carga de varias fotos por producto (2026-11-09) |
+| Commits recientes | `12-19` actualización (todo el árbol local, `?v=242e31de`) · `f3f3f8a` edición del cliente (2026-12-07) · `2a1d4c4` documentación de fotos múltiples (2026-11-10) · `6d92813` merge del panel del cliente · `c37ed09` carga de varias fotos por producto (2026-11-09) |
 | Remotos | `origin` (GitHub Pages) y `respaldo` (repo privado de respaldo) — **contenido idéntico** |
 | Publicación | `git push origin main` → GitHub Pages reconstruye solo (~1 min) |
 | **Regla al tocar CSS o JS** | correr `node tools/actualizar-version.js` y **commitear el `index.html`/`admin/editor.html` junto con el código** (los assets se piden con `?v=<hash>` para vencer la caché de 4 h de Cloudflare) |
 | Documentación | `README.md` (técnico) · `BITACORA.md` (historial por día) · `guias/` (este informe, entrega, seguridad, contratos) — **toda excluida de la publicación web** |
 | Regla de esta tanda | Publicar el código y la documentación en GitHub Pages **sin tocar el Worker de Cloudflare, DNS ni secretos**. El backup local de datos permanece en `_backup/carrito-2026-11-18/` |
-| Estado publicado (2026-12-19) | **Publicado en la actualización del 2026-12-19** (assets `?v=6195ef77`): «Nuestros clientes» (subpágina `/clientes/` en estado vacío, `data/clientes.json` con `historias: []`, franja y pestaña «Clientes»), el rediseño del recorrido de `/clientes/` (§9.5), el logo definitivo (`logo-b00865.png`, §9.8 y §9.15), «Datos del local» por tareas (§9.9), las secciones de la portada por tareas (§9.10), la reconciliación local de `data/pagina.json` (§9.11), «Editar → Productos» con el mismo lenguaje de bloques (§9.12), los ajustes previos a publicar del 2026-12-19 (§9.15) y la tanda del 2026-11-18/22 (carrito, buscador y panel moderno), que antes **no estaba en `main`**. La publicación anterior (hasta el 2026-12-07) era `f3f3f8a` / `?v=1cbf82d2`, sin carrito ni `/clientes/` (404). `CNAME` y `_config.yml` intactos; Worker de Cloudflare sin desplegar |
+| Estado publicado (2026-12-19) | **Publicado en la actualización del 2026-12-19** (assets `?v=242e31de`): «Nuestros clientes» (subpágina `/clientes/` en estado vacío, `data/clientes.json` con `historias: []`, franja y pestaña «Clientes»), el rediseño del recorrido de `/clientes/` (§9.5), el logo definitivo (`logo-b00865.png`, §9.8 y §9.15), «Datos del local» por tareas (§9.9), las secciones de la portada por tareas (§9.10), la reconciliación local de `data/pagina.json` (§9.11), «Editar → Productos» con el mismo lenguaje de bloques (§9.12), los ajustes previos a publicar del 2026-12-19 (§9.15) y la tanda del 2026-11-18/22 (carrito, buscador y panel moderno), que antes **no estaba en `main`**. La publicación anterior (hasta el 2026-12-07) era `f3f3f8a` / `?v=1cbf82d2`, sin carrito ni `/clientes/` (404). `CNAME` y `_config.yml` intactos; Worker de Cloudflare sin desplegar |
 | Publicación 2026-12-19 | `git fetch origin` y avance de `main` a `origin/main` (`f3f3f8a`) conservando el árbol local ya reconciliado · `git add` de los 15 archivos nuevos requeridos + archivos trackeados modificados · fuera las 10 imágenes sin referencia (`logo-marca.png`, 5 originales y 4 fotos de prueba de Clientes) · commit y push normal (nunca `--force`; `main` está protegida) · **no** se redespliega el Worker de Cloudflare · verificación post-push en §9.16 |
 | Revisión visual | Sitio y panel abiertos en el navegador de OpenCode (`http://localhost:8080/` y `/admin/editor.html`), **0 errores de consola** en la verificación realizada |
 
@@ -1067,7 +1067,7 @@ autorización expresa. La cuenta de Cloudflare no se tocó (la administra el CEO
   Al ser memoria por isolate es mitigación: la regla definitiva (3 intentos/min por IP) y las cabeceras P2 van
   en Cloudflare y las administra el CEO; el bundle desplegado sigue siendo el del 2026-11-22.
 
-**Versión de assets:** `node tools/actualizar-version.js` → **`6195ef77`** en `index.html`,
+**Versión de assets:** `node tools/actualizar-version.js` → **`242e31de`** en `index.html`,
 `clientes/index.html` y `admin/editor.html`. `node --check` OK en los JS tocados y los 4 JSON parsean.
 
 **Estado de git y staging previsto (pre-publicación; ejecutado en §9.16):** `HEAD` `2a1d4c4` detrás de `origin/main` `f3f3f8a`;
@@ -1098,7 +1098,7 @@ el eyebrow era «Boutique para mascotas» y `/clientes/` respondía **404**. Por
 previas de la documentación a `?v=3a9f2dd7` como versión publicada y a la tanda del 2026-11-18/22 como ya
 publicada eran erróneas: esa tanda y todo el trabajo local posterior seguían sin commit ni push.
 
-**Qué se publicó (2026-12-19):** todo el árbol local con assets **`?v=6195ef77`**:
+**Qué se publicó (2026-12-19):** todo el árbol local con assets **`?v=242e31de`**:
 - la tanda 2026-11-18/22 (carrito, buscador, panel moderno, precios/accesibilidad; archivos nuevos
   `js/precio.js`, `js/carrito.js`, `admin/editor-carrito.js`);
 - «Nuestros clientes» (subpágina `/clientes/`, `css/clientes.css`, `js/clientes.js`, `js/cliente-tarjeta.js`,
@@ -1119,9 +1119,21 @@ archivos trackeados modificados + los **15 archivos nuevos** listados en §9.13/
 **10 imágenes** sin referencia (`logo-marca.png`, 5 originales y 4 fotos de prueba de Clientes). Push normal
 a `origin/main`, sin `--force`. No se tocó el Worker desplegado ni Cloudflare.
 
-**Verificación:** antes del push, `node tools/actualizar-version.js` idempotente en `?v=6195ef77`,
-`node --check` OK en todos los JS, los 4 JSON válidos y en navegador local portada, `/clientes/` y panel con
-0 errores de consola. La verificación en producción posterior al push se registra en la bitácora
+**Bump de versión por caché de 404 (mismo 2026-12-19):** la primera subida fue el commit `3e88b8d` con
+`?v=6195ef77`. Al verificar producción durante la propagación de Pages, algunas URLs nuevas respondieron 404
+desde GitHub y Cloudflare las cacheó 4 h (`cf-cache-status: HIT`, `Cache-Control: max-age=14400`):
+`/css/clientes.css?v=6195ef77`, `/js/precio.js?v=6195ef77`, `/js/clientes.js?v=6195ef77`,
+`/admin/editor-clientes.js?v=6195ef77` y `/assets/img/logo-b00865.png`; el origen ya devolvía 200. Sin tocar
+Cloudflare, se agregó una nota en `css/clientes.css`, se re-ejecutó `tools/actualizar-version.js` →
+**`?v=242e31de`** y las URLs del logo pasaron a `?v=2` (`clientes/index.html`, `admin/editor.html`,
+`manifest.json`, `data/sitio.json` y fallback de `js/main.js`), con commit de seguimiento y push normal.
+
+**Verificación:** antes del push, `node tools/actualizar-version.js` idempotente en el hash final,
+`node --check` OK en todos los JS y los 4 JSON válidos; en navegador local, portada, `/clientes/` y panel con
+0 errores de consola. En producción (posterior al bump): `/`, `/clientes/` (estado vacío), `/admin/editor.html`,
+`/data/clientes.json` (`historias: []`), los CSS/JS versionados `?v=242e31de`, `/assets/img/logo-b00865.png?v=2`,
+`/robots.txt`, `/sitemap.xml`, `/privacidad.html`, `/terminos.html` y `/404.html` responden 200; `/README.md`,
+`/BITACORA.md`, `/guias/...`, `/tools/...` y `/_config.yml` responden 404. Detalle en la bitácora
 (entrada 2026-12-19) y en `README.md`.
 
 **Pendientes:** (1) Cloudflare (rate limiting definitivo 3/min por IP en `/auth` y cabeceras P2) lo administra
