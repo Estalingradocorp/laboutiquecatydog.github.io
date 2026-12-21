@@ -116,7 +116,7 @@
             "perros",
             "gatos"
           ],
-          "precio": "20000",
+          "precio": "",
           "mensajeWhatsApp": "Hola, quisiera consultar por camas y descanso para mascotas",
           "fotos": [
             {
@@ -213,7 +213,7 @@
             "alimentos"
           ],
           "destacado": false,
-          "precio": "25000",
+          "precio": "",
           "mensajeWhatsApp": "",
           "fotos": [
             {
