@@ -2532,7 +2532,7 @@
   function publicar() {
     if (MODO_LOCAL) { guardarLocal(); return; }
     pedirConfirmacion(
-      "¿Publicar los cambios? Sí: crea un commit en GitHub y la web se actualiza en ~1 minuto.",
+      "¿Publicar los cambios? La web se actualizará en menos de un minuto.",
       function () {
         $("#carga-texto").textContent = "Publicando…";
         mostrarVista("vista-carga");
