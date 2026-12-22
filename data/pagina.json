@@ -246,6 +246,28 @@
           ],
           "id": "cama-acolchada-gris",
           "presentacion": ""
+        },
+        {
+          "titulo": "Imagen del local",
+          "descripcion": "prueba de carga",
+          "mascotas": [],
+          "categorias": [
+            "transporte",
+            "descanso"
+          ],
+          "destacado": false,
+          "precio": "90000",
+          "presentacion": "",
+          "mensajeWhatsApp": "",
+          "fotos": [
+            {
+              "foto": "assets/img/og-image-af5471.jpg",
+              "alt": "",
+              "ancho": 1200,
+              "alto": 899
+            }
+          ],
+          "id": "producto-mxyvn14p"
         }
       ],
       "buscador": true,
