@@ -16,6 +16,11 @@
 > Detalle y checklist de publicación en `guias/ESTADO-ACTUAL.md` §§9.13–9.16 y `README.md`.
 > Publicar en GitHub Pages **no** despliega ni toca el Worker de Cloudflare, el DNS ni los secretos: el
 > Worker activo sigue siendo el del 2026-11-22.
+>
+> **Actualización del 2026-12-21 (publicada, commit `b129b35`):** correcciones de login, ventana de edición de
+> producto y mensajes/reintentos de red en el panel y en las lecturas públicas; assets `?v=70ba09ae`. Deploy
+> de GitHub Pages OK y verificado en producción; la publicación anterior era `62f3fd5` con `?v=242e31de`.
+> Detalle en `guias/ESTADO-ACTUAL.md` §9.17 y `BITACORA.md`. No se tocaron Cloudflare ni el Worker.
 
 Respondé las preguntas clave antes de la entrega. Regla general que lo explica todo:
 

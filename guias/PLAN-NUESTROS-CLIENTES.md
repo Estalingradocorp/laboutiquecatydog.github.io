@@ -6,6 +6,8 @@
 > Regla original: todo en local hasta aprobación explícita; **no commit, no push, no despliegue**.
 >
 > **Estado actual (2026-12-19):** la sección **«Nuestros clientes»** quedó implementada en local (2026-11-26/27), rediseñada como recorrido vertical (`guias/RECORRIDO-CLIENTES.md`, 2026-12-09) y **publicada en `main` el 2026-12-19** con assets `?v=242e31de` (subpágina `/clientes/`, franja de portada, pestaña «Clientes» y `data/clientes.json`). Hasta esa fecha la publicación vigente era `f3f3f8a` (`?v=1cbf82d2`), sin `/clientes/` ni `data/clientes.json`; la referencia previa a `?v=3a9f2dd7` como versión publicada era errónea. `data/clientes.json` sigue vacío (`historias: []`) hasta que el cliente cargue historias reales con consentimiento; mientras tanto el enlace «Clientes» se oculta en la web y `/clientes/` muestra el estado vacío. El cuerpo de este documento conserva el plan original.
+>
+> **Cambios publicados del 2026-12-21 (commit `b129b35`, `?v=70ba09ae`):** `js/clientes.js` reintenta una vez las lecturas JSON ante corte breve o 429/5xx y muestra un aviso sin mensaje técnico; `clientes/index.html` suma `blob:` a `img-src` para la vista previa del panel. Deploy de Pages OK y verificado en producción. Detalle en `guias/ESTADO-ACTUAL.md` §9.17.
 
 ## Objetivo
 
