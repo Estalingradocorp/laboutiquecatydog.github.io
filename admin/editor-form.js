@@ -1215,11 +1215,6 @@
       cuerpo.classList.toggle("es-producto", m.clave === "productos");
       construirObjeto(item, m.raiz, m.ruta.concat([m.indice]), cuerpo,
         m.alCambiar, m.alCambiarImagen, { lista: m.clave, fotosCompactas: true });
-      /* Al escribir o cambiar una opción, el ícono de la lista, el
-         resumen y el título de la ventana se actualizan al instante. */
-      var sincronizar = function () { sincronizarItem(m.indice); };
-      cuerpo.addEventListener("input", sincronizar);
-      cuerpo.addEventListener("change", sincronizar);
     }
 
     var acciones = document.getElementById("modal-item-acciones");
@@ -1233,6 +1228,12 @@
       quitar.textContent = "Quitar " + tipo.singular.toLowerCase();
       quitar.addEventListener("click", function () { quitarItem(); });
       acciones.appendChild(quitar);
+    }
+    /* Si la ventana está abierta y el control que tenía el foco se
+       reconstruyó (fotos, mover, quitar), el foco no se pierde detrás. */
+    var modalItem = document.getElementById("modal-item");
+    if (modalItem && !modalItem.hidden && !modalItem.contains(document.activeElement)) {
+      if (window.BQModales && window.BQModales.enfocar) { window.BQModales.enfocar(modalItem); }
     }
   }
 
@@ -1319,6 +1320,9 @@
     m.valor.splice(i + delta, 0, sacado);
     m.indice = i + delta;
     m.alCambiar(true);
+    /* La ficha abierta reconstruye su cuerpo con el nuevo índice: si no,
+       la posición, los textos y las rutas quedarían apuntando al anterior. */
+    if (MODAL_ITEM === m) { pintarModalItem(); }
   }
 
   function quitarItem() {
@@ -3117,6 +3121,17 @@
     if (listo && !listo.getAttribute("data-conectado")) {
       listo.setAttribute("data-conectado", "1");
       listo.addEventListener("click", function () { cerrarModalItem(); });
+    }
+    /* Un solo listener por tipo en el contenedor (antes se sumaba uno
+       nuevo en cada repintado: 2, 4, 6… y el panel se ponía lento). */
+    var cuerpo = document.getElementById("modal-item-cuerpo");
+    if (cuerpo && !cuerpo.getAttribute("data-conectado")) {
+      cuerpo.setAttribute("data-conectado", "1");
+      var sincronizar = function () {
+        if (MODAL_ITEM) { sincronizarItem(MODAL_ITEM.indice); }
+      };
+      cuerpo.addEventListener("input", sincronizar);
+      cuerpo.addEventListener("change", sincronizar);
     }
   }
   if (document.readyState === "loading") {

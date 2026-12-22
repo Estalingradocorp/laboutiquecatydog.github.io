@@ -8,7 +8,7 @@
 
   <!-- Content Security Policy del panel: solo scripts propios + la API de
        GitHub (datos y galería). Todo lo demás, bloqueado. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/x7W7R75k8Roq0WaVRQX9blP4OufE5xbAdzklGxsgpw='; style-src 'self' 'unsafe-inline' fonts.googleapis.com; font-src 'self' fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; child-src 'self'; base-uri 'self'; object-src 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1YZ+dSu5Rq4HHFxe+va5Ty3Xsy3hWdROtQq5jXlGxdE='; style-src 'self' 'unsafe-inline' fonts.googleapis.com; font-src 'self' fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; frame-src 'self'; child-src 'self'; base-uri 'self'; object-src 'none'" />
   <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg" />
 
   <!-- Tipografía Inter (misma del sitio público) -->
@@ -16,8 +16,56 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="editor.css?v=242e31de" />
-  <script>document.documentElement.classList.add('js');</script>
+  <link rel="stylesheet" href="editor.css?v=70ba09ae" />
+  <script>
+(function () {
+  document.documentElement.classList.add('js');
+  /* Botones de ingreso: responder al primer clic aunque los scripts del
+     panel todavía se estén cargando. El login con GitHub navega enseguida
+     al Worker; el token queda pendiente y lo procesa editor.js al iniciar. */
+  var pendiente = '';
+  function marcar(boton, texto) {
+    if (!boton.hasAttribute('data-bq-texto')) {
+      boton.setAttribute('data-bq-texto', boton.textContent);
+    }
+    boton.disabled = true;
+    boton.setAttribute('aria-busy', 'true');
+    boton.textContent = texto;
+  }
+  function esLocal() {
+    var h = location.hostname;
+    return h === 'localhost' || h === '127.0.0.1';
+  }
+  function alClic(evento) {
+    if (window.BQAuthListo) { return; }
+    var objetivo = evento.target;
+    var boton = objetivo && objetivo.closest ? objetivo.closest('#boton-login, #boton-token') : null;
+    if (!boton) { return; }
+    evento.preventDefault();
+    evento.stopPropagation();
+    if (boton.id === 'boton-login') {
+      marcar(boton, 'Entrando…');
+      if (esLocal()) { return; }
+      try { sessionStorage.setItem('BQ_LOGIN', '1'); } catch (e) {}
+      location.href = 'https://sveltia-cms-auth.nicotips27.workers.dev/auth?provider=password&site_id=' +
+        encodeURIComponent(location.hostname) +
+        '&client=editor&redirect=' + encodeURIComponent(location.href);
+      return;
+    }
+    pendiente = 'token';
+    marcar(boton, 'Entrando…');
+    var campo = document.getElementById('campo-token');
+    var detalles = campo && campo.closest ? campo.closest('details') : null;
+    if (detalles) { detalles.open = true; }
+  }
+  document.addEventListener('click', alClic, true);
+  window.__bqTomarAuthPendiente = function () {
+    var p = pendiente;
+    pendiente = '';
+    return p;
+  };
+})();
+  </script>
 </head>
 <body>
   <div id="app">
@@ -422,13 +470,13 @@
   <!-- ============ ZONA DE AVISOS (TOAST) ============ -->
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
-  <script src="../js/precio.js?v=242e31de"></script>
-  <script src="../js/carrito.js?v=242e31de"></script>
-  <script src="editor-form.js?v=242e31de"></script>
-  <script src="editor-inline.js?v=242e31de"></script>
-  <script src="editor-media.js?v=242e31de"></script>
-  <script src="editor-carrito.js?v=242e31de"></script>
-  <script src="editor-clientes.js?v=242e31de"></script>
-  <script src="editor.js?v=242e31de"></script>
+  <script src="../js/precio.js?v=70ba09ae"></script>
+  <script src="../js/carrito.js?v=70ba09ae"></script>
+  <script src="editor-form.js?v=70ba09ae"></script>
+  <script src="editor-inline.js?v=70ba09ae"></script>
+  <script src="editor-media.js?v=70ba09ae"></script>
+  <script src="editor-carrito.js?v=70ba09ae"></script>
+  <script src="editor-clientes.js?v=70ba09ae"></script>
+  <script src="editor.js?v=70ba09ae"></script>
 </body>
 </html>

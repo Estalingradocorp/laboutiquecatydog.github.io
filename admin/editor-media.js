@@ -40,6 +40,10 @@
   var colaArchivos = [];       /* archivos de la PC pendientes de recortar */
   var loteSubidas = [];        /* resultados de las imágenes ya subidas del lote */
   var totalLote = 0;           /* cuántas imágenes tenía el lote elegido */
+  var subidasUrls = {};        /* ruta -> blob URL temporal para la vista */
+  var urlPrevista = "";        /* blob URL de la vista previa del recorte */
+  var aperturaId = 0;          /* identifica cada apertura del selector */
+  var cerrando = false;
 
   /* ----------------------------- Base API ------------------------------- */
   function token() { return sessionStorage.getItem(CLAVE_TOKEN) || ""; }
@@ -52,7 +56,46 @@
       "X-GitHub-Api-Version": "2022-11-28"
     };
     Object.keys(ini.headers || {}).forEach(function (k) { cabeceras[k] = ini.headers[k]; });
-    return fetch(API + ruta, { method: ini.method || "GET", headers: cabeceras, body: ini.body });
+    var metodo = String(ini.method || "GET").toUpperCase();
+    var op = { method: metodo, headers: cabeceras, body: ini.body };
+    if (window.BQRed && window.BQRed.pedir) {
+      /* Lecturas: reintentos cortos y timeout. Escrituras (blobs, árbol,
+         commit, ref): un solo intento, para no duplicar commits. */
+      return window.BQRed.pedir(API + ruta, op, {
+        intentos: metodo === "GET" ? 3 : 1,
+        tiempo: metodo === "GET" ? 15000 : 45000,
+        reintentarRespuesta: metodo === "GET"
+      });
+    }
+    return fetch(API + ruta, op);
+  }
+
+  /* Pedidos al servidor local (galería y subidas en modo localhost):
+     mismos timeouts y mensajes claros que el resto del panel. */
+  function pedirLocalMedia(url, opciones) {
+    var op = opciones || {};
+    if (window.BQRed && window.BQRed.pedir) {
+      return window.BQRed.pedir(url, op, {
+        intentos: 3, tiempo: 12000, reintentarRespuesta: true,
+        mensajeSinConexion: "Sin conexión. Revisá tu red e intentá de nuevo.",
+        mensajeTiempo: "El servidor local tardó demasiado en responder. Revisá que siga abierto e intentá de nuevo.",
+        mensajeConexion: "No se pudo conectar con el servidor local. Revisá que siga abierto e intentá de nuevo."
+      });
+    }
+    return fetch(url, op);
+  }
+
+  function guardarLocalMedia(url, opciones) {
+    var op = opciones || {};
+    if (window.BQRed && window.BQRed.pedir) {
+      return window.BQRed.pedir(url, op, {
+        intentos: 1, tiempo: 45000,
+        mensajeSinConexion: "Sin conexión. Revisá tu red e intentá de nuevo.",
+        mensajeTiempo: "El servidor local tardó demasiado en guardar la imagen. Revisá que siga abierto e intentá de nuevo.",
+        mensajeConexion: "No se pudo conectar con el servidor local. Revisá que siga abierto e intentá de nuevo."
+      });
+    }
+    return fetch(url, op);
   }
 
   function alFallar(res) {
@@ -69,8 +112,8 @@
   function listarGaleria() {
     if (listaGaleria) { return Promise.resolve(listaGaleria); }
     if (esLocal()) {
-      return fetch("/__local/imagenes").then(function (res) {
-        if (!res.ok) { throw new Error("No se pudo leer la galería local (código " + res.status + ")."); }
+      return pedirLocalMedia("/__local/imagenes").then(function (res) {
+        if (!res.ok) { throw new Error("No se pudo leer la galería local (HTTP " + res.status + ")."); }
         return res.json();
       }).then(function (items) {
         listaGaleria = items;
@@ -103,8 +146,8 @@
     var pedir;
     if (esLocal()) {
       /* En local la imagen ya está en este disco: se pide al servidor */
-      pedir = fetch("/" + item.path).then(function (res) {
-        if (!res.ok) { throw new Error("No se pudo leer la imagen local."); }
+      pedir = pedirLocalMedia("/" + item.path).then(function (res) {
+        if (!res.ok) { throw new Error("No se pudo leer la imagen local (HTTP " + res.status + ")."); }
         return res.blob();
       });
     } else {
@@ -259,8 +302,8 @@
   function cargarImagenRuta(ruta) {
     var pedir;
     if (esLocal()) {
-      pedir = fetch("/" + ruta).then(function (res) {
-        if (!res.ok) { throw new Error("No se pudo leer la imagen."); }
+      pedir = pedirLocalMedia("/" + ruta).then(function (res) {
+        if (!res.ok) { throw new Error("No se pudo leer la imagen local (HTTP " + res.status + ")."); }
         return res.blob();
       });
     } else {
@@ -277,6 +320,7 @@
   function confirmarSeleccion() {
     var cfg = ACTUAL;
     if (!cfg || !seleccion.length) { return; }
+    var miApertura = aperturaId;
     var cola = seleccion.slice();
     var total = cola.length;
     var hechas = [];
@@ -285,6 +329,7 @@
     activarPestana("subir");
 
     var siguiente = function () {
+      if (miApertura !== aperturaId || ACTUAL !== cfg) { return; }
       var item = cola.shift();
       var numero = hechas.length + 1;
       if (!item) {
@@ -296,7 +341,9 @@
         return;
       }
       cargarImagenRuta(item.path).then(function (r) {
+        if (miApertura !== aperturaId || ACTUAL !== cfg) { return; }
         abrirRecorte(r.img, cfg, function (principal, chica) {
+          if (miApertura !== aperturaId || ACTUAL !== cfg) { return; }
           var formato = cfg.tipo === "logo" ? "image/png" : "image/jpeg";
           var ext = cfg.tipo === "logo" ? ".png" : ".jpg";
           var nombre = slug(item.name) + "-" + sufijo();
@@ -323,14 +370,26 @@
             prevista: principal.toDataURL(formato, 0.82)
           };
           subirDatos(datos).then(function () {
+            if (miApertura !== aperturaId || ACTUAL !== cfg) {
+              avisarSubidaSinSelector(archivos[0].ruta);
+              return;
+            }
             hechas.push(resultadoDe(datos));
             siguiente();
           }).catch(function (err) {
+            if (miApertura !== aperturaId || ACTUAL !== cfg) {
+              avisarFalloDeSubida(err, false);
+              return;
+            }
             alerta(err.message);
             siguiente();
           });
         }, { i: numero, total: total });
       }).catch(function (err) {
+        if (miApertura !== aperturaId || ACTUAL !== cfg) {
+          avisarFalloDeSubida(err, false);
+          return;
+        }
         alerta(err.message);
         siguiente();
       });
@@ -634,7 +693,7 @@
       };
 
       document.getElementById("media-prevista").hidden = false;
-      document.getElementById("media-prevista-img").src = prevista;
+      mostrarPrevista(prevista);
       document.getElementById("media-prevista-info").textContent =
         "Se subirá como " + pendiente.nombre + " (" + pendiente.ancho + "×" + pendiente.alto +
         (archivos.length > 1 ? " + variante -900" : "") + ")";
@@ -664,6 +723,21 @@
   /* Atajo: sigue con el siguiente archivo del lote (o cierra si no hay). */
   function seguirConElSiguiente() { continuarLote(); }
 
+  function avisarSubidaSinSelector(imagen) {
+    var texto = "La imagen se subió (" + imagen + "), pero el selector se había cerrado: " +
+      "abrí de nuevo el campo y elegila desde la galería.";
+    if (window.BQToast) { window.BQToast(texto, "ok", 6000); }
+    else { alerta(texto); }
+  }
+
+  /* Si el selector se cerró mientras se subía, la imagen ya quedó en el
+     repositorio pero no se aplica a ningún campo: se avisa y no se toca
+     ninguna apertura nueva del selector. */
+  function avisarFalloDeSubida(err, mismaApertura) {
+    if (mismaApertura) { alerta(err.message); return; }
+    if (window.BQToast) { window.BQToast(err.message, "error", 6000); }
+  }
+
   /* Cierra el selector y aplica todas las imágenes subidas del lote. */
   function finalizarLote() {
     var cfg = ACTUAL;
@@ -674,8 +748,7 @@
     cerrar();
     if (!todas.length) { return; }
     if (seguir) {
-      alerta("La imagen se subió (" + todas[0].imagen + "), pero el selector se había cerrado: " +
-        "abrí de nuevo el campo y elegila desde la galería.");
+      avisarSubidaSinSelector(todas[0].imagen);
       return;
     }
     /* Lote de varias fotos: se aplican todas juntas (si el destino
@@ -693,17 +766,72 @@
     if (esLocal()) {
       /* En paralelo: con varias imágenes, en serie se sentía lento */
       return Promise.all(datos.archivos.map(function (arch) {
-        return fetch("/__local/subir-imagen", {
+        return guardarLocalMedia("/__local/subir-imagen", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ruta: arch.ruta, b64: arch.b64 })
         }).then(function (res) {
-          if (!res.ok) { throw new Error("No se pudo guardar la imagen en local (código " + res.status + ")."); }
+          if (!res.ok) { throw new Error("No se pudo guardar la imagen en local (HTTP " + res.status + ")."); }
           return res.json();
         });
       }));
     }
     return subirAGithub(datos);
+  }
+
+  /* Las fotos recién subidas se muestran al instante en la vista previa y
+     en el panel. Antes se guardaba en BQ_SUBIDAS la data URL completa
+     (base64 de cientos de KB por foto): eso inflaba el DOM, cada repintado
+     y el borrador. Ahora se guarda una blob URL corta y la anterior se
+     libera al reemplazarse. */
+  function dataUrlABlobUrl(dataUrl) {
+    var partes = String(dataUrl).split(",");
+    var mime = (partes[0].match(/data:([^;]+)/) || [])[1] || "image/jpeg";
+    var bin = atob(partes[1] || "");
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
+    return URL.createObjectURL(new Blob([bytes], { type: mime }));
+  }
+
+  function publicarSubida(ruta, prevista) {
+    if (!ruta) { return; }
+    window.BQ_SUBIDAS = window.BQ_SUBIDAS || {};
+    var anterior = subidasUrls[ruta];
+    var url = "";
+    if (prevista && String(prevista).indexOf("data:") === 0) {
+      try { url = dataUrlABlobUrl(prevista); } catch (e) { url = prevista; }
+    } else {
+      url = prevista || "";
+    }
+    window.BQ_SUBIDAS[ruta] = url;
+    if (url.indexOf("blob:") === 0) {
+      if (anterior && anterior !== url) {
+        try { URL.revokeObjectURL(anterior); } catch (e2) {}
+      }
+      subidasUrls[ruta] = url;
+    } else {
+      delete subidasUrls[ruta];
+    }
+  }
+
+  function liberarPrevista() {
+    if (urlPrevista) {
+      try { URL.revokeObjectURL(urlPrevista); } catch (e) {}
+      urlPrevista = "";
+    }
+  }
+
+  function mostrarPrevista(dataUrl) {
+    var im = document.getElementById("media-prevista-img");
+    if (!im) { return; }
+    liberarPrevista();
+    if (!dataUrl) { im.removeAttribute("src"); return; }
+    try {
+      urlPrevista = dataUrlABlobUrl(dataUrl);
+      im.src = urlPrevista;
+    } catch (e) {
+      im.src = dataUrl;
+    }
   }
 
   function resultadoDe(datos) {
@@ -713,8 +841,7 @@
       ancho: datos.ancho,
       alto: datos.alto
     };
-    window.BQ_SUBIDAS = window.BQ_SUBIDAS || {};
-    window.BQ_SUBIDAS[resultado.imagen] = datos.prevista;
+    publicarSubida(resultado.imagen, datos.prevista);
     return resultado;
   }
 
@@ -726,6 +853,7 @@
        "Cannot read properties of null" al final de la subida. */
     var datos = pendiente;
     var cfg = ACTUAL;
+    var miApertura = aperturaId;
     var boton = document.getElementById("media-subir-btn");
     boton.disabled = true;
     boton.textContent = "Subiendo…";
@@ -737,6 +865,10 @@
         /* La galería cambió: que la próxima apertura la vuelva a leer */
         listaGaleria = null;
         miniaturas = {};
+        if (miApertura !== aperturaId) {
+          avisarSubidaSinSelector(datos.archivos[0].ruta);
+          return;
+        }
         var resultado = resultadoDe(datos);
         loteSubidas.push(resultado);
         /* Si quedan archivos del lote, se sigue con el siguiente (cada
@@ -751,6 +883,10 @@
         finalizarLote();
       })
       .catch(function (err) {
+        if (miApertura !== aperturaId) {
+          avisarFalloDeSubida(err, false);
+          return;
+        }
         var b = document.getElementById("media-subir-btn");
         if (b) {
           b.disabled = false;
@@ -861,6 +997,9 @@
   }
 
   function cerrar() {
+    if (cerrando) { return; }
+    cerrando = true;
+    aperturaId += 1;
     pendiente = null;
     ACTUAL = null;
     seleccion = [];
@@ -875,6 +1014,9 @@
       document.getElementById("modal-imagenes").hidden = true;
     }
     document.getElementById("media-prevista").hidden = true;
+    liberarPrevista();
+    var previa = document.getElementById("media-prevista-img");
+    if (previa) { previa.removeAttribute("src"); }
     document.getElementById("media-archivo").value = "";
     var b = document.getElementById("media-subir-btn");
     b.disabled = false;
@@ -891,6 +1033,7 @@
     miniaturas = {};
     var zona = document.getElementById("media-galeria");
     if (zona) { zona.innerHTML = ""; }
+    cerrando = false;
   }
 
   var conectado = false;
@@ -980,9 +1123,12 @@
   window.BQMedia = {
     /* config: { titulo, tipo: "foto"|"logo", conSrcset, alElegir(media) } */
     abrir: function (config) {
-      ACTUAL = config || {};
+      aperturaId += 1;
+      var miApertura = aperturaId;
+      var cfg = config || {};
+      ACTUAL = cfg;
       conectarUnaVez();
-      document.getElementById("modal-imagenes-titulo").textContent = ACTUAL.titulo || "Elegir imagen";
+      document.getElementById("modal-imagenes-titulo").textContent = cfg.titulo || "Elegir imagen";
       /* Reset del estado de una apertura anterior */
       pendiente = null;
       seleccion = [];
@@ -991,6 +1137,7 @@
       totalLote = 0;
       actualizarSeleccion();
       document.getElementById("media-prevista").hidden = true;
+      liberarPrevista();
       document.getElementById("media-prevista-img").removeAttribute("src");
       document.getElementById("media-prevista-info").textContent = "";
       document.getElementById("media-archivo").value = "";
@@ -1005,13 +1152,15 @@
         document.getElementById("modal-imagenes").hidden = false;
       }
       /* Editar una imagen que ya está: va directo al recorte */
-      if (ACTUAL.edicionDe) {
+      if (cfg.edicionDe) {
         activarPestana("subir");
-        cargarImagenRuta(ACTUAL.edicionDe).then(function (r) {
-          abrirRecorte(r.img, ACTUAL, function (principal, chica) {
-            var formato = ACTUAL.tipo === "logo" ? "image/png" : "image/jpeg";
-            var ext = ACTUAL.tipo === "logo" ? ".png" : ".jpg";
-            var nombre = slug(ACTUAL.edicionDe.split("/").pop()) + "-" + sufijo();
+        cargarImagenRuta(cfg.edicionDe).then(function (r) {
+          if (miApertura !== aperturaId || ACTUAL !== cfg) { return; }
+          abrirRecorte(r.img, cfg, function (principal, chica) {
+            if (miApertura !== aperturaId || ACTUAL !== cfg) { return; }
+            var formato = cfg.tipo === "logo" ? "image/png" : "image/jpeg";
+            var ext = cfg.tipo === "logo" ? ".png" : ".jpg";
+            var nombre = slug(cfg.edicionDe.split("/").pop()) + "-" + sufijo();
             var archivos = [{
               ruta: CARPETA + "/" + nombre + ext,
               b64: principal.toDataURL(formato, 0.82).split(",")[1],
@@ -1035,15 +1184,28 @@
               prevista: principal.toDataURL(formato, 0.82)
             };
             subirDatos(datos).then(function () {
+              if (miApertura !== aperturaId || ACTUAL !== cfg) {
+                avisarSubidaSinSelector(archivos[0].ruta);
+                return;
+              }
               listaGaleria = null;
               miniaturas = {};
               var resultado = resultadoDe(datos);
-              var elegir = ACTUAL.alElegir;
+              var elegir = cfg.alElegir;
               cerrar();
               if (elegir) { elegir(resultado); }
-            }).catch(function (err) { alerta(err.message); });
+            }).catch(function (err) {
+              if (miApertura !== aperturaId || ACTUAL !== cfg) {
+                avisarFalloDeSubida(err, false);
+                return;
+              }
+              alerta(err.message);
+            });
           });
-        }).catch(function (err) { alerta(err.message); });
+        }).catch(function (err) {
+          if (miApertura !== aperturaId || ACTUAL !== cfg) { return; }
+          alerta(err.message);
+        });
         return;
       }
       activarPestana("galeria");

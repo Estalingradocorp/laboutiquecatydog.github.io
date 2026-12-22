@@ -208,30 +208,75 @@
   window.BQToast = toast;
 
   /* ------------------------------- Modales ------------------------------- */
-  /* Abrir y cerrar modales de forma consistente: se guarda el elemento que
-     tenía el foco para devolvérselo al cerrar (si no, el cliente perdía
-     el lugar y tenía que andar a ciegas con el teclado). */
-  var FOCO_ANTES_MODAL = null;
+  /* Abrir y cerrar modales de forma consistente: cada ventana recuerda el
+     elemento que tenía el foco al abrirse para devolvérselo al cerrar (si
+     hay ventanas apiladas, devuelve el foco al modal de abajo y recién al
+     cerrar la última vuelve a la página). */
+  var ordenModal = 0;
 
+  function zIndexDeModal(modal) {
+    var z = 0;
+    try { z = parseInt(window.getComputedStyle(modal).zIndex, 10); } catch (e2) {}
+    return isNaN(z) ? 0 : z;
+  }
+
+  /* La ventana que se ve arriba de todo: mayor z-index y, si empatan, la
+     que se abrió última. Antes se devolvía la última del DOM, así que
+     Escape/Tab podían actuar sobre la ficha de producto que estaba DEBAJO
+     del selector de imágenes. */
   function modalAbierto() {
     var abierto = null;
-    $$(".modal").forEach(function (m) { if (!m.hidden) { abierto = m; } });
+    var mejorZ = -Infinity;
+    var mejorOrden = -Infinity;
+    $$(".modal").forEach(function (m) {
+      if (m.hidden) { return; }
+      var z = zIndexDeModal(m);
+      var orden = Number(m.getAttribute("data-bq-orden") || 0);
+      if (!abierto || z > mejorZ || (z === mejorZ && orden >= mejorOrden)) {
+        abierto = m;
+        mejorZ = z;
+        mejorOrden = orden;
+      }
+    });
     return abierto;
+  }
+
+  function controlesDelModal(modal) {
+    if (!modal) { return []; }
+    var nodos = modal.querySelectorAll(
+      "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), " +
+      "textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"
+    );
+    return Array.prototype.slice.call(nodos).filter(function (el) {
+      return el.offsetParent !== null || el === document.activeElement;
+    });
+  }
+
+  function enfocarPrimeroDelModal(modal) {
+    if (!modal) { return; }
+    var primero = controlesDelModal(modal).filter(function (el) {
+      return !el.hidden && el.getAttribute("aria-hidden") !== "true";
+    })[0];
+    if (primero) { try { primero.focus(); } catch (e2) {} }
   }
 
   function abrirModal(modal) {
     if (!modal) { return; }
-    if (modal.hidden) { FOCO_ANTES_MODAL = document.activeElement; }
+    if (modal.hidden) {
+      modal.__bqFocoPrevio = document.activeElement;
+      ordenModal += 1;
+      modal.setAttribute("data-bq-orden", String(ordenModal));
+    }
     modal.hidden = false;
-    var primero = modal.querySelector(
-      "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
-    );
-    if (primero) { try { primero.focus(); } catch (e2) {} }
+    enfocarPrimeroDelModal(modal);
   }
 
   function cerrarModal(modal) {
-    if (!modal) { return; }
+    if (!modal || modal.hidden) { return; }
+    var focoPrevio = modal.__bqFocoPrevio;
     modal.hidden = true;
+    modal.removeAttribute("data-bq-orden");
+    modal.__bqFocoPrevio = null;
     /* La prueba del carrito se reinicia siempre que se cierra la ventana,
        incluso si se cerró con Escape o haciendo clic afuera. */
     if (modal.id === "modal-carrito-prueba" && window.BQCarritoPrueba &&
@@ -248,14 +293,34 @@
          diferida mientras se editaba. */
       if (datos && datosSitio) { programarRerender(); }
     }
-    if (FOCO_ANTES_MODAL && FOCO_ANTES_MODAL.focus) {
-      try { FOCO_ANTES_MODAL.focus(); } catch (e2) {}
+    /* El selector de imágenes suelta su estado (galería, recortes, subida
+       en curso) también cuando se cierra con Escape, la X o un clic
+       afuera, no solo al terminar de elegir. */
+    if (modal.id === "modal-imagenes" && window.BQMedia &&
+        typeof window.BQMedia.cerrar === "function") {
+      window.BQMedia.cerrar();
     }
-    FOCO_ANTES_MODAL = null;
+    var siguiente = modalAbierto();
+    if (siguiente) {
+      /* Si se cerró una ventana que estaba encima de otra (p. ej. el
+         selector de fotos sobre la ficha del producto), el foco vuelve al
+         control que la abrió dentro del modal de abajo; si ese control ya
+         no existe, va al primer control del modal que queda. */
+      if (focoPrevio && focoPrevio.focus && document.contains(focoPrevio) &&
+          siguiente.contains(focoPrevio)) {
+        try { focoPrevio.focus(); } catch (e3) {}
+      } else if (!siguiente.contains(document.activeElement)) {
+        enfocarPrimeroDelModal(siguiente);
+      }
+      return;
+    }
+    if (focoPrevio && focoPrevio.focus && document.contains(focoPrevio)) {
+      try { focoPrevio.focus(); } catch (e4) {}
+    }
   }
 
   /* Expuesto para que el selector de imágenes use el mismo mecanismo. */
-  window.BQModales = { abrir: abrirModal, cerrar: cerrarModal };
+  window.BQModales = { abrir: abrirModal, cerrar: cerrarModal, enfocar: enfocarPrimeroDelModal };
 
   /* --------------------------- Modal confirmar -------------------------- */
   var confirmarAccion = null;
@@ -277,6 +342,8 @@
 
   /* ------------------------------- Estado ------------------------------- */
   var token = "";
+  var tokenEnPrueba = ""; // token pegado a mano: se guarda recién al validarlo
+  var secuenciaCarga = 0;
   var shaPagina = "";
   var shaSitio = "";
   var shaClientes = "";
@@ -305,17 +372,155 @@
   }
   var ORIGEN_SITIO = mismoOrigenDelSitio();
 
+  /* ------------------------------ Red ---------------------------------- */
+  /* Fetch con timeout y reintentos cortos para las lecturas del panel.
+     Las escrituras (publicar, subir imágenes) no se reintentan solas:
+     podrían duplicar commits. Los fallos se muestran en castellano. */
+  function esFallaDeRed(err) {
+    if (!err) { return false; }
+    if (err.name === "AbortError" || err.name === "TypeError") { return true; }
+    var msg = String(err.message || "");
+    return /Failed to fetch|NetworkError|Load failed|Network request failed|fetch failed|aborted|timeout/i.test(msg);
+  }
+
+  function mensajeDeFallaDeRed(err, cfg) {
+    var ini = cfg || {};
+    var sinConexion = typeof navigator !== "undefined" && navigator.onLine === false;
+    var porTiempo = err && (err.name === "AbortError" ||
+      /abort|timeout|tiempo/i.test(String(err.message || "")));
+    if (sinConexion) {
+      return ini.mensajeSinConexion ||
+        "Sin conexión a internet. Revisá tu conexión e intentá de nuevo.";
+    }
+    if (porTiempo) {
+      return ini.mensajeTiempo ||
+        "GitHub tardó demasiado en responder. Revisá tu conexión e intentá de nuevo.";
+    }
+    return ini.mensajeConexion ||
+      "No se pudo conectar con GitHub. Revisá tu conexión e intentá de nuevo.";
+  }
+
+  function esperarRed(ms) {
+    return new Promise(function (ok) { window.setTimeout(ok, ms); });
+  }
+
+  /* cfg: { intentos, tiempo, reintentarRespuesta, esperas } */
+  function pedirConRed(url, opciones, cfg) {
+    var ini = cfg || {};
+    var op = opciones || {};
+    var tiempo = ini.tiempo || 15000;
+    var intentos = Math.max(1, ini.intentos || 1);
+    var esperas = ini.esperas || [600, 1600];
+    var reintentarRespuesta = !!ini.reintentarRespuesta;
+
+    function intento(n) {
+      var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+      var opcionesIntento = {};
+      Object.keys(op).forEach(function (k) { opcionesIntento[k] = op[k]; });
+      var timer = 0;
+      if (ctrl) {
+        opcionesIntento.signal = ctrl.signal;
+        timer = window.setTimeout(function () {
+          try { ctrl.abort(); } catch (e) {}
+        }, tiempo);
+      }
+      var limpiarTimer = function () {
+        if (timer) { window.clearTimeout(timer); timer = 0; }
+      };
+      return fetch(url, opcionesIntento).then(function (res) {
+        limpiarTimer();
+        var transitorio = res.status === 429 || res.status >= 500;
+        if (reintentarRespuesta && transitorio && n < intentos &&
+            (typeof navigator === "undefined" || navigator.onLine !== false)) {
+          try {
+            if (res.body && typeof res.body.cancel === "function") { res.body.cancel(); }
+          } catch (e2) {}
+          return esperarRed(esperas[Math.min(n - 1, esperas.length - 1)]).then(function () {
+            return intento(n + 1);
+          });
+        }
+        return res;
+      }, function (err) {
+        limpiarTimer();
+        var red = esFallaDeRed(err);
+        var porTiempo = err && err.name === "AbortError";
+        var sinConexion = typeof navigator !== "undefined" && navigator.onLine === false;
+        if (red && n < intentos && !sinConexion && !(porTiempo && n >= 2)) {
+          return esperarRed(esperas[Math.min(n - 1, esperas.length - 1)]).then(function () {
+            return intento(n + 1);
+          });
+        }
+        if (red) {
+          var fallo = new Error(mensajeDeFallaDeRed(err, ini));
+          fallo.esRed = true;
+          fallo.offline = sinConexion;
+          fallo.causa = err;
+          throw fallo;
+        }
+        throw err;
+      });
+    }
+    return intento(1);
+  }
+
+  window.BQRed = {
+    pedir: pedirConRed,
+    esRed: function (err) { return !!(err && err.esRed); }
+  };
+
+  /* Avisos propios del servidor local (no pasan por GitHub): mismos
+     reintentos y tiempos acotados, sin mensajes que hablen de GitHub. */
+  function opcionesRedLocal(extra) {
+    var cfg = {
+      mensajeSinConexion: "Sin conexión. Revisá tu red e intentá de nuevo.",
+      mensajeTiempo: "El servidor local tardó demasiado en responder. Revisá que siga abierto e intentá de nuevo.",
+      mensajeConexion: "No se pudo conectar con el servidor local. Revisá que siga abierto e intentá de nuevo."
+    };
+    if (extra) {
+      Object.keys(extra).forEach(function (k) { cfg[k] = extra[k]; });
+    }
+    return cfg;
+  }
+
+  function pedirEnLocal(url, opciones, cfg) {
+    var opcionesRed = opciones || {};
+    var config = opcionesRedLocal(cfg);
+    if (window.BQRed && window.BQRed.pedir) {
+      return window.BQRed.pedir(url, opciones, config);
+    }
+    return fetch(url, opciones);
+  }
+
   /* ------------------------------ API GitHub ---------------------------- */
   function apiGet(ruta) {
-    return fetch(ESTADO + ruta, {
+    var opciones = {
       headers: {
         Authorization: "Bearer " + token,
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28"
       }
-    }).then(function (res) {
+    };
+    var pedir = window.BQRed
+      ? window.BQRed.pedir(ESTADO + ruta, opciones, {
+          intentos: 3, tiempo: 12000, reintentarRespuesta: true
+        })
+      : fetch(ESTADO + ruta, opciones);
+    return pedir.then(function (res) {
       if (res.status === 401) { throw new Error("TOKEN_INVALIDO"); }
-      if (!res.ok) { throw new Error("HTTP " + res.status + " en " + ruta); }
+      if (res.status === 403) {
+        var restante = res.headers && res.headers.get ? res.headers.get("x-ratelimit-remaining") : null;
+        if (restante === "0") {
+          throw new Error("GitHub limitó los pedidos por un rato. Esperá unos minutos y probá de nuevo.");
+        }
+        throw new Error("GitHub no permitió leer el contenido (HTTP 403).");
+      }
+      if (res.status === 429) {
+        throw new Error("GitHub pidió esperar un momento. Probá de nuevo en un minuto.");
+      }
+      if (res.status >= 500) {
+        throw new Error("GitHub está teniendo problemas ahora (HTTP " + res.status + "). Probá de nuevo en un minuto.");
+      }
+      if (!res.ok) { throw new Error("No se pudo leer el contenido en GitHub (HTTP " + res.status + ")."); }
       return res.json();
     });
   }
@@ -371,7 +576,7 @@
       branch: BRANCH
     };
     if (shaActual) { payload.sha = shaActual; }
-    return fetch(ESTADO + "/repos/" + REPO + "/contents/" + ruta, {
+    var opciones = {
       method: "PUT",
       headers: {
         Authorization: "Bearer " + token,
@@ -380,10 +585,28 @@
         "Content-Type": "application/json"
       },
       body: JSON.stringify(payload)
-    }).then(function (res) {
+    };
+    var url = ESTADO + "/repos/" + REPO + "/contents/" + ruta;
+    var pedir = window.BQRed
+      ? window.BQRed.pedir(url, opciones, { intentos: 1, tiempo: 45000 })
+      : fetch(url, opciones);
+    return pedir.then(function (res) {
       if (res.status === 409 || res.status === 422) { throw new Error("CONFLICTO"); }
       if (res.status === 401) { throw new Error("TOKEN_INVALIDO"); }
-      if (!res.ok) { throw new Error("HTTP " + res.status + " al publicar"); }
+      if (res.status === 403) {
+        var restante = res.headers && res.headers.get ? res.headers.get("x-ratelimit-remaining") : null;
+        if (restante === "0") {
+          throw new Error("GitHub limitó los pedidos por un rato. Esperá unos minutos y probá de nuevo.");
+        }
+        throw new Error("Tu cuenta no tiene permiso para publicar en este repositorio.");
+      }
+      if (res.status === 429) {
+        throw new Error("GitHub pidió esperar un momento antes de publicar. Probá de nuevo en un minuto.");
+      }
+      if (res.status >= 500) {
+        throw new Error("GitHub está teniendo problemas ahora (HTTP " + res.status + "). Probá de nuevo en un minuto.");
+      }
+      if (!res.ok) { throw new Error("No se pudo publicar en GitHub (HTTP " + res.status + ")."); }
       return res.json();
     }).then(function (info) {
       return info;
@@ -449,7 +672,43 @@
     caja.hidden = false;
   }
 
+  function ocultarErrorAuth() {
+    var caja = $("#auth-error");
+    if (caja) { caja.hidden = true; caja.textContent = ""; }
+  }
+
+  function marcarBotonEntrando(boton, texto) {
+    if (!boton) { return; }
+    if (!boton.hasAttribute("data-bq-texto")) {
+      boton.setAttribute("data-bq-texto", boton.textContent);
+    }
+    boton.disabled = true;
+    boton.setAttribute("aria-busy", "true");
+    boton.textContent = texto;
+  }
+
+  /* Devuelve los botones de ingreso a su estado normal: el script temprano
+     del <head> pudo haberlos marcado antes de que cargara este archivo. */
+  function reiniciarBotonesAuth() {
+    var login = $("#boton-login");
+    if (login) {
+      login.disabled = false;
+      login.removeAttribute("aria-busy");
+      login.textContent = login.getAttribute("data-bq-texto") || "Entrar con usuario y contraseña";
+      login.removeAttribute("data-bq-texto");
+    }
+    var conToken = $("#boton-token");
+    if (conToken) {
+      conToken.disabled = false;
+      conToken.removeAttribute("aria-busy");
+      conToken.textContent = conToken.getAttribute("data-bq-texto") || "Entrar";
+      conToken.removeAttribute("data-bq-texto");
+    }
+  }
+
   function iniciarLogin() {
+    ocultarErrorAuth();
+    marcarBotonEntrando($("#boton-login"), "Entrando…");
     var dominio = location.hostname;
     var url = WORKER_BASE + "/auth?provider=password&site_id=" + encodeURIComponent(dominio) +
       "&client=editor&redirect=" + encodeURIComponent(location.href);
@@ -460,9 +719,17 @@
   }
 
   function iniciarLoginConToken() {
+    ocultarErrorAuth();
     var valor = $("#campo-token").value.trim();
-    if (!valor) { mostrarErrorAuth("Pegá un token de acceso para entrar."); return; }
-    sessionStorage.setItem(CLAVE_TOKEN, valor);
+    if (!valor) {
+      reiniciarBotonesAuth();
+      mostrarErrorAuth("Pegá un token de acceso para entrar.");
+      return;
+    }
+    /* Se valida contra GitHub antes de guardarlo en la pestaña: así un
+       token equivocado o una caída de red no dejan una sesión falsa. */
+    tokenEnPrueba = valor;
+    marcarBotonEntrando($("#boton-token"), "Entrando…");
     cargarEditor();
   }
 
@@ -471,6 +738,7 @@
     ["vista-auth", "vista-carga", "vista-editor"].forEach(function (id) {
       document.getElementById(id).hidden = id !== nombre;
     });
+    if (nombre === "vista-auth") { reiniciarBotonesAuth(); }
   }
 
   /* ------------------------- Carga del contenido ------------------------ */
@@ -691,13 +959,19 @@
      sin Worker ni token. Sirve para ver el panel y probar ediciones
      sin credenciales; publicar queda deshabilitado. */
   function cargarEditorLocal() {
+    secuenciaCarga += 1;
     mostrarVista("vista-carga");
     $("#boton-carga-reintentar").hidden = true;
     $("#carga-texto").textContent = "Cargando el contenido local…";
 
     var pedirLocal = function (ruta) {
-      return fetch("../" + ruta, { cache: "no-store" }).then(function (res) {
-        if (!res.ok) { throw new Error("HTTP " + res.status + " al leer " + ruta + " en local"); }
+      var pedir = window.BQRed && window.BQRed.pedir
+        ? pedirEnLocal("../" + ruta, { cache: "no-store" }, {
+            intentos: 3, tiempo: 12000, reintentarRespuesta: true
+          })
+        : fetch("../" + ruta, { cache: "no-store" });
+      return pedir.then(function (res) {
+        if (!res.ok) { throw new Error("El servidor local respondió con error (HTTP " + res.status + ") al leer " + ruta + "."); }
         return res.json();
       });
     };
@@ -778,13 +1052,16 @@
       })
       .catch(function (err) {
         mostrarVista("vista-carga");
-        $("#carga-texto").textContent = "No se pudo cargar el contenido local (" + err.message + ").";
+        $("#carga-texto").textContent = window.BQRed && window.BQRed.esRed(err)
+          ? err.message
+          : "No se pudo cargar el contenido local (" + err.message + ").";
         $("#boton-carga-reintentar").hidden = false;
       });
   }
 
   function cargarEditor() {
-    token = sessionStorage.getItem(CLAVE_TOKEN) || "";
+    var miSecuencia = ++secuenciaCarga;
+    token = tokenEnPrueba || sessionStorage.getItem(CLAVE_TOKEN) || "";
     if (!token && MODO_LOCAL) { cargarEditorLocal(); return; }
     if (!token) { mostrarVista("vista-auth"); return; }
     mostrarVista("vista-carga");
@@ -808,10 +1085,12 @@
       apiGet("/user"),
       apiGet("/repos/" + REPO)
     ]).then(function (resultados) {
+      if (miSecuencia !== secuenciaCarga) { return; }
       var yo = resultados[0];
       var repo = resultados[1];
 
       if (!repo.permissions || !repo.permissions.push) {
+        tokenEnPrueba = "";
         sessionStorage.removeItem(CLAVE_TOKEN);
         token = "";
         mostrarVista("vista-auth");
@@ -820,11 +1099,27 @@
         return;
       }
 
+      /* El token recién pegado ya pasó las dos comprobaciones: recién
+         ahora se guarda en la pestaña (si el navegador lo permite). */
+      if (tokenEnPrueba) {
+        try {
+          sessionStorage.setItem(CLAVE_TOKEN, tokenEnPrueba);
+        } catch (e3) {
+          tokenEnPrueba = "";
+          token = "";
+          mostrarVista("vista-auth");
+          mostrarErrorAuth("No se pudo guardar el token en este navegador. Habilitá el almacenamiento de la pestaña e intentá de nuevo.");
+          return;
+        }
+        tokenEnPrueba = "";
+      }
+
       var cuenta = $("#estado-cuenta");
       cuenta.textContent = yo.login ? "@" + yo.login : "";
       cuenta.hidden = false;
 
       return Promise.all([obtenerPagina(), obtenerSitio(), obtenerClientes()]).then(function (paginaSitio) {
+        if (miSecuencia !== secuenciaCarga) { return; }
         datos = migrarDatos(paginaSitio[0]);
         datosSitio = migrarSitio(paginaSitio[1]);
         datosClientes = migrarClientes(paginaSitio[2]);
@@ -940,15 +1235,30 @@
       });
     }).catch(function (err) {
       window.clearTimeout(timerCarga);
+      if (miSecuencia !== secuenciaCarga) { return; }
       if (String(err.message).indexOf("TOKEN_INVALIDO") !== -1) {
+        tokenEnPrueba = "";
         sessionStorage.removeItem(CLAVE_TOKEN);
         token = "";
         mostrarVista("vista-auth");
         mostrarErrorAuth("La sesión venció o el token no es válido. Volvé a iniciar sesión.");
         return;
       }
+      /* Token recién pegado que no se pudo validar (red o GitHub): no se
+         guarda nada y se vuelve al formulario con el aviso a la vista. */
+      if (tokenEnPrueba) {
+        tokenEnPrueba = "";
+        token = "";
+        mostrarVista("vista-auth");
+        mostrarErrorAuth(window.BQRed && window.BQRed.esRed(err)
+          ? err.message
+          : "No se pudo validar el token: " + err.message);
+        return;
+      }
       mostrarVista("vista-carga");
-      $("#carga-texto").textContent = "No se pudo cargar el contenido (" + err.message + ").";
+      $("#carga-texto").textContent = window.BQRed && window.BQRed.esRed(err)
+        ? err.message
+        : "No se pudo cargar el contenido (" + err.message + ").";
       $("#boton-carga-reintentar").hidden = false;
     });
   }
@@ -1261,7 +1571,8 @@
     var plantilla = clon(PLANTILLAS[tipo] || {});
     plantilla.id = unicaId(plantilla.id, datos.secciones);
     datos.secciones.push(plantilla);
-    $("#modal-agregar").hidden = true;
+    if (window.BQModales && window.BQModales.cerrar) { window.BQModales.cerrar($("#modal-agregar")); }
+    else { $("#modal-agregar").hidden = true; }
     renderLista();
     marcarCambios(true);
     sincronizarSimuladorCarrito();
@@ -1893,7 +2204,7 @@
       if (String(err.message).indexOf("TOKEN_INVALIDO") !== -1) {
         sessionStorage.removeItem(CLAVE_TOKEN);
         token = "";
-        $("#modal-versiones").hidden = true;
+        cerrarModal($("#modal-versiones"));
         mostrarVista("vista-auth");
         mostrarErrorAuth("La sesión venció. Iniciá sesión de nuevo.");
         return;
@@ -1910,7 +2221,7 @@
     apiGet("/repos/" + REPO + "/contents/" + rutaArchivo + "?ref=" + sha)
       .then(function (info) {
         var json = JSON.parse(textoDeB64(info.content));
-        $("#modal-versiones").hidden = true;
+        cerrarModal($("#modal-versiones"));
 
         if (rutaArchivo === ARCHIVO_PAGINA) {
           if (!json || !Array.isArray(json.secciones)) { throw new Error("FORMATO"); }
@@ -1943,7 +2254,7 @@
         if (String(err.message).indexOf("TOKEN_INVALIDO") !== -1) {
           sessionStorage.removeItem(CLAVE_TOKEN);
           token = "";
-          $("#modal-versiones").hidden = true;
+          cerrarModal($("#modal-versiones"));
           mostrarVista("vista-auth");
           mostrarErrorAuth("La sesión venció. Iniciá sesión de nuevo.");
           return;
@@ -2077,7 +2388,7 @@
     var copia = leerCopias().filter(function (c) { return c.id === id; })[0];
     if (!copia) { return; }
     try {
-      $("#modal-copias").hidden = true;
+      cerrarModal($("#modal-copias"));
       aplicarCopiaBorrador(
         copia.pagina ? JSON.parse(copia.pagina) : null,
         copia.sitio ? JSON.parse(copia.sitio) : null,
@@ -2129,7 +2440,7 @@
           if (Array.isArray(doc)) { objPagina = { secciones: doc }; }
           else if (doc.secciones) { objPagina = doc; objSitio = objSitio || null; }
         }
-        $("#modal-copias").hidden = true;
+        cerrarModal($("#modal-copias"));
         aplicarCopiaBorrador(objPagina, objSitio, objClientes, "Copia del archivo cargada como borrador.");
         guardarCopia("Subida desde archivo", true);
       } catch (e2) {
@@ -2171,45 +2482,34 @@
     $("#carga-texto").textContent = "Guardando en esta carpeta…";
     mostrarVista("vista-carga");
 
+    /* Escrituras locales: un intento y aviso claro si el servidor local
+       está cerrado, tarda demasiado o responde con error. */
+    var enviarLocal = function (archivo, doc) {
+      var opciones = {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          archivo: archivo,
+          contenido: JSON.stringify(doc, null, 2) + "\n"
+        })
+      };
+      var pedir = window.BQRed && window.BQRed.pedir
+        ? pedirEnLocal("/__local/guardar", opciones, { intentos: 1, tiempo: 30000 })
+        : fetch("/__local/guardar", opciones);
+      return pedir.then(function (res) {
+        if (!res.ok) { throw new Error("El servidor local respondió con error (HTTP " + res.status + ")."); }
+      });
+    };
+
     var pasos = [];
     if (borrador) {
-      pasos.push(fetch("/__local/guardar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          archivo: ARCHIVO_PAGINA,
-          contenido: JSON.stringify(datos, null, 2) + "\n"
-        })
-      }).then(function (res) {
-        if (!res.ok) { throw new Error("HTTP " + res.status); }
-        borrador = false;
-      }));
+      pasos.push(enviarLocal(ARCHIVO_PAGINA, datos).then(function () { borrador = false; }));
     }
     if (borradorSitio) {
-      pasos.push(fetch("/__local/guardar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          archivo: ARCHIVO_SITIO,
-          contenido: JSON.stringify(datosSitio, null, 2) + "\n"
-        })
-      }).then(function (res) {
-        if (!res.ok) { throw new Error("HTTP " + res.status); }
-        borradorSitio = false;
-      }));
+      pasos.push(enviarLocal(ARCHIVO_SITIO, datosSitio).then(function () { borradorSitio = false; }));
     }
     if (borradorClientes) {
-      pasos.push(fetch("/__local/guardar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          archivo: ARCHIVO_CLIENTES,
-          contenido: JSON.stringify(datosClientes, null, 2) + "\n"
-        })
-      }).then(function (res) {
-        if (!res.ok) { throw new Error("HTTP " + res.status); }
-        borradorClientes = false;
-      }));
+      pasos.push(enviarLocal(ARCHIVO_CLIENTES, datosClientes).then(function () { borradorClientes = false; }));
     }
 
     Promise.all(pasos).then(function () {
@@ -2222,7 +2522,10 @@
       toast("Guardado en esta carpeta. Recargá la web local (Ctrl+F5) para ver los cambios.", "ok", 6000);
     }).catch(function (err) {
       mostrarVista("vista-editor");
-      toast("No se pudo guardar en local: " + err.message, "error", 6000);
+      var texto = window.BQRed && window.BQRed.esRed(err)
+        ? err.message
+        : "No se pudo guardar en local: " + err.message;
+      toast(texto, "error", 6000);
     });
   }
 
@@ -2358,6 +2661,11 @@
 
     $("#boton-login").addEventListener("click", iniciarLogin);
     $("#boton-token").addEventListener("click", iniciarLoginConToken);
+    /* Al volver con el botón «atrás» (caché del navegador) el botón pudo
+       quedar deshabilitado con «Entrando…»: se restaura. */
+    window.addEventListener("pageshow", function (ev) {
+      if (ev.persisted || !token) { reiniciarBotonesAuth(); }
+    });
     $("#boton-salir").addEventListener("click", function () {
       sessionStorage.removeItem(CLAVE_TOKEN);
       sessionStorage.removeItem("BQ_LOGIN");
@@ -2539,10 +2847,20 @@
     try {
       envolverPaneles();
       conectarEventos();
+      /* Desde acá los botones de ingreso los maneja este archivo; el
+         listener temprano del <head> se retira solo. */
+      window.BQAuthListo = true;
+      reiniciarBotonesAuth();
+      var pendienteAuth = typeof window.__bqTomarAuthPendiente === "function"
+        ? window.__bqTomarAuthPendiente() : "";
       var vinoPorLogin = sessionStorage.getItem("BQ_LOGIN") === "1";
       var trajoToken = capturarTokenDelHash();
       if (vinoPorLogin) { sessionStorage.removeItem("BQ_LOGIN"); }
       token = tokenValidoSeparado();
+      if (pendienteAuth === "token") {
+        iniciarLoginConToken();
+        return;
+      }
       if (!token && MODO_LOCAL) { cargarEditorLocal(); return; }
       if (!token) { mostrarVista("vista-auth"); return; }
       if (trajoToken) { toast("Iniciando sesión con éxito.", "ok"); }

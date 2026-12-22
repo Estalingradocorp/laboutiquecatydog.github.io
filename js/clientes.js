@@ -368,10 +368,26 @@
 
   /* ------------------------------- Arranque ------------------------------ */
   function cargarJSON(ruta) {
-    return fetch(ruta, { cache: "no-store" }).then(function (res) {
-      if (!res.ok) { throw new Error("HTTP " + res.status); }
-      return res.json();
-    });
+    function intento(n) {
+      return fetch(ruta, { cache: "no-store" }).then(function (res) {
+        if (!res.ok) {
+          var error = new Error("HTTP " + res.status);
+          error.status = res.status;
+          throw error;
+        }
+        return res.json();
+      }).catch(function (error) {
+        /* Reintento corto ante un corte de red o un 5xx pasajero. */
+        var transitorio = (!error.status && !(error instanceof SyntaxError)) ||
+          error.status === 429 || error.status >= 500;
+        if (n < 2 && transitorio) {
+          return new Promise(function (listo) { window.setTimeout(listo, 600); })
+            .then(function () { return intento(n + 1); });
+        }
+        throw error;
+      });
+    }
+    return intento(1);
   }
 
   function mostrarError(mensaje) {
@@ -415,7 +431,8 @@
 
       conectarEventos();
     }).catch(function (err) {
-      mostrarError("No se pudieron cargar las historias (" + err.message + ").");
+      if (window.console) console.error("No se pudieron cargar las historias:", err);
+      mostrarError("No se pudieron cargar las historias. Revisá tu conexión y recargá la página.");
     });
   }
 

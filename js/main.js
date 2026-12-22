@@ -1018,10 +1018,27 @@
   }
 
   function loadJSON(path) {
-    return fetch(path, { cache: "no-store" }).then(function (res) {
-      if (!res.ok) throw new Error("HTTP " + res.status + " al cargar " + path);
-      return res.json();
-    });
+    function intento(n) {
+      return fetch(path, { cache: "no-store" }).then(function (res) {
+        if (!res.ok) {
+          var error = new Error("HTTP " + res.status + " al cargar " + path);
+          error.status = res.status;
+          throw error;
+        }
+        return res.json();
+      }).catch(function (error) {
+        /* Un corte momentáneo de red o un 5xx no debería dejar la portada
+           vacía: se reintenta una vez antes de mostrar el aviso. */
+        var transitorio = (!error.status && !(error instanceof SyntaxError)) ||
+          error.status === 429 || error.status >= 500;
+        if (n < 2 && transitorio) {
+          return new Promise(function (listo) { window.setTimeout(listo, 600); })
+            .then(function () { return intento(n + 1); });
+        }
+        throw error;
+      });
+    }
+    return intento(1);
   }
 
   /* ------------------------------- Carrito ------------------------------- */
@@ -1582,6 +1599,7 @@
        señal de "ya se renderizó". Si el render real ya ocurrió, no se toca. */
     if (main.querySelector(".section")) return;
     var abiertoComoArchivo = location.protocol === "file:";
+    var sinConexion = typeof navigator !== "undefined" && navigator.onLine === false;
     main.innerHTML =
       '<section class="section"><div class="container">' +
       (abiertoComoArchivo
@@ -1593,10 +1611,17 @@
           "<li><strong>En esta computadora</strong>: doble clic en <code>preview.cmd</code> (levanta un servidor local y abre la web solo).</li>" +
           "</ul>"
         : "<h2>No se pudo cargar el contenido</h2>" +
-          "<p>Este sitio carga sus datos desde archivos JSON y necesita abrirse desde un servidor web. " +
-          "Si lo estás viendo de forma local, iniciá un servidor (por ejemplo <code>python -m http.server</code>) " +
-          "y volvé a cargar la página.</p>") +
+          "<p>" + (sinConexion
+            ? "Parece que no hay conexión a internet. Revisala y volvé a intentar."
+            : "Revisá tu conexión a internet y volvé a intentar.") + "</p>" +
+          '<p><button type="button" class="btn btn-dark" id="reintentar-carga">Reintentar</button></p>') +
       "</div></section>";
+    if (!abiertoComoArchivo) {
+      var reintentar = document.getElementById("reintentar-carga");
+      if (reintentar) {
+        reintentar.addEventListener("click", function () { location.reload(); });
+      }
+    }
   }
 
   /* 1) cargar datos  2) renderizar  3) iniciar interacciones  4) huellas */
